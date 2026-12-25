@@ -399,6 +399,7 @@ export class CentralDeControle {
             return Object.getPrototypeOf(this)._setDimmed.call(this, dim);
         };
 
+        this._criarCamada();
         this.actor = caixa('vidro-central', true, {x_expand: true});
         const topo = caixa('vidro-central-topo');
         this.actor.add_child(topo);
@@ -477,6 +478,9 @@ export class CentralDeControle {
             this._sistemaIrmao = sistema.get_next_sibling();
             menu._grid.set_child_above_sibling(sistema, null);
             this._sistema = sistema;
+            // O GNOME prende o menu Desligar ao botão dele dentro da linha (pensando nela no topo):
+            // com a linha no fim, ele abria lá em cima. Passa a abrir logo abaixo dos botões.
+            this._submenu(sistema, sistema);
         }
     }
 
@@ -514,24 +518,58 @@ export class CentralDeControle {
         return linha;
     }
 
-    /** O submenu do GNOME (redes, aparelhos) abre logo abaixo do nosso cartão, não no lugar antigo. */
+    /** Camada nossa para os submenus que mudam de lugar: fica no mesmo ponto e largura da camada do
+     *  GNOME, mas fora da conta de altura dele (o GNOME soma a camada inteira na altura da Central,
+     *  e um submenu deslocado fazia o fundo crescer até o pé da tela). */
+    _criarCamada() {
+        const menu = this._qs.menu;
+        this._camada = new Clutter.Actor({layout_manager: new Clutter.BinLayout()});
+        for (const coordinate of [Clutter.BindCoordinate.X, Clutter.BindCoordinate.Y, Clutter.BindCoordinate.WIDTH])
+            this._camada.add_constraint(new Clutter.BindConstraint({coordinate, source: menu._overlay}));
+        menu.actor.add_child(this._camada);
+    }
+
+    /** O submenu do GNOME (redes, aparelhos, som) abre logo abaixo do nosso cartão, não no lugar antigo. */
     _submenu(fonte, ancora) {
         const m = fonte.menu;
-        if (!m)
+        if (!m || m.actor.get_parent() !== this._qs.menu._overlay)
             return;
         const c = m.actor.get_constraints().find(k => k instanceof Clutter.BindConstraint);
-        const reposicionar = aberto => {
-            if (!aberto || !this.actor)
-                return;
-            const grade = this._qs.menu._grid;
-            const [x, y] = ancora.get_transformed_position();
-            const [gx, gy] = grade.get_transformed_position();
-            m.actor.y = y - gy + ancora.height + 6;
-        };
         if (c)
             c.enabled = false;
-        m.connectObject('open-state-changed', (_m, aberto) => reposicionar(aberto), this);
+        this._qs.menu._overlay.remove_child(m.actor);
+        this._camada.add_child(m.actor);
+        m.actor.y_align = Clutter.ActorAlign.START;
+        const posicionar = () => {
+            if (!this.actor)
+                return;
+            // translation não mexe no layout: a posição é só visual, relativa ao topo da grade
+            const [, y] = ancora.get_transformed_position();
+            const [, gy] = this._qs.menu._grid.get_transformed_position();
+            m.actor.translation_y = Math.round(y - gy + ancora.height + 6);
+            this._folga();
+        };
+        m.connectObject('open-state-changed', (_m, aberto) => {
+            if (aberto)
+                posicionar();
+            else
+                this._folga();
+        }, this);
+        m.actor.connectObject('notify::height', () => this._folga(), this);
         this._menus.push([m, c]);
+    }
+
+    /** Central do tamanho do conteúdo: só cresce o que o submenu aberto passar do fim, e volta ao fechar. */
+    _folga() {
+        const grade = this._qs.menu._grid;
+        let fundo = 0;
+        for (const [m] of this._menus) {
+            if (m.isOpen || m.actor.height > 0)
+                fundo = Math.max(fundo, m.actor.translation_y + m.actor.height);
+        }
+        const extra = Math.max(0, Math.ceil(fundo - grade.height));
+        if (grade.margin_bottom !== extra)
+            grade.margin_bottom = extra;
     }
 
     destroy() {
@@ -546,10 +584,19 @@ export class CentralDeControle {
         menu._grid.opacity = 255;
         for (const [m, c] of this._menus) {
             m.disconnectObject(this);
+            m.actor.disconnectObject(this);
             m.close(false);
+            m.actor.translation_y = 0;
+            m.actor.y_align = Clutter.ActorAlign.FILL;
+            this._camada.remove_child(m.actor);
+            menu._overlay.add_child(m.actor);
             if (c)
                 c.enabled = true;
         }
+        this._menus = [];
+        menu._grid.margin_bottom = 0;
+        this._camada.destroy();
+        this._camada = null;
         this._musica?.destroy();
         this._economia?.destroy();
         this._tela?.destroy();

@@ -72,7 +72,7 @@ class PilulaMusica {
         const box = new St.BoxLayout({style_class: 'vidro-pilula-box'});
         this.actor.set_child(box);
         this._capa = new St.Bin({style_class: 'vidro-pilula-capa', y_align: Clutter.ActorAlign.CENTER,
-            child: this._capaIcone = new St.Icon({icon_name: 'audio-x-generic-symbolic', icon_size: 12})});
+            child: this._capaIcone = new St.Icon({icon_name: 'audio-x-generic-symbolic', icon_size: 16})});
         box.add_child(this._capa);
         const textos = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL,
             y_align: Clutter.ActorAlign.CENTER});
@@ -81,7 +81,7 @@ class PilulaMusica {
         for (const l of [this._titulo, this._artista])
             l.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         box.add_child(textos);
-        box.add_child(this._onda = new St.Icon({style_class: 'vidro-pilula-onda', icon_size: 14,
+        box.add_child(this._onda = new St.Icon({style_class: 'vidro-pilula-onda', icon_size: 16,
             icon_name: 'audio-volume-high-symbolic', y_align: Clutter.ActorAlign.CENTER}));
         this.actor.connect('clicked', () => this._player?.playPause());
         this._fonte = new MprisSource();
@@ -132,11 +132,27 @@ export class Barra {
         Main.panel._rightBox.add_child(this._relogio);
         Main.panel.add_style_class_name('vidro-barra');
 
+        // A música fica pendurada no topo, no meio, maior que a barra (como na referência): vai
+        // como camada própria por cima de tudo, e some com jogo/vídeo em tela cheia
         this._pilula = new PilulaMusica();
-        Main.panel._centerBox.add_child(this._pilula.actor);
+        Main.layoutManager.addTopChrome(this._pilula.actor, {trackFullscreen: true});
+        this._pilula.actor.connectObject('notify::width', () => this._centralizar(), this);
+        Main.layoutManager.connectObject('monitors-changed', () => this._centralizar(), this);
+        this._centralizar();
+    }
+
+    _centralizar() {
+        const m = Main.layoutManager.primaryMonitor;
+        if (!m)
+            return;
+        const a = this._pilula.actor;
+        a.set_position(Math.round(m.x + (m.width - a.width) / 2), m.y + 3);
     }
 
     destroy() {
+        Main.layoutManager.disconnectObject(this);
+        this._pilula.actor.disconnectObject(this);
+        Main.layoutManager.removeChrome(this._pilula.actor);
         this._pilula.destroy();
         Main.panel.remove_style_class_name('vidro-barra');
         Main.panel._rightBox.remove_child(this._relogio);

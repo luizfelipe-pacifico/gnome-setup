@@ -9,7 +9,7 @@ import {clarear, corDoTexto, rgba} from './cor.js';
 export function tokens(cor, escuro) {
     return escuro ? {
         cor, sobreCor: corDoTexto(cor),
-        vidro: 'rgba(20, 20, 24, 0.46)', vidroForte: 'rgba(22, 22, 26, 0.72)',
+        vidro: 'rgba(20, 20, 24, 0.46)', vidroDock: 'rgba(20, 20, 24, 0.26)', vidroForte: 'rgba(22, 22, 26, 0.72)',
         borda: 'rgba(255, 255, 255, 0.11)',
         cartao: 'rgba(255, 255, 255, 0.075)', cartaoHover: 'rgba(255, 255, 255, 0.12)',
         cartaoAtivo: 'rgba(255, 255, 255, 0.17)',
@@ -18,7 +18,7 @@ export function tokens(cor, escuro) {
         sombra: 'rgba(0, 0, 0, 0.45)',
     } : {
         cor, sobreCor: corDoTexto(cor),
-        vidro: 'rgba(250, 250, 252, 0.52)', vidroForte: 'rgba(250, 250, 252, 0.80)',
+        vidro: 'rgba(250, 250, 252, 0.52)', vidroDock: 'rgba(250, 250, 252, 0.30)', vidroForte: 'rgba(250, 250, 252, 0.80)',
         borda: 'rgba(255, 255, 255, 0.55)',
         cartao: 'rgba(255, 255, 255, 0.50)', cartaoHover: 'rgba(255, 255, 255, 0.68)',
         cartaoAtivo: 'rgba(255, 255, 255, 0.85)',
@@ -47,16 +47,17 @@ export function css(cor, escuro) {
 #panel.vidro-barra .clock { font-feature-settings: "tnum"; }
 #panel.vidro-barra .panel-status-indicators-box { spacing: 10px; }
 
-/* Pílula da música no meio da barra */
-.vidro-pilula { background-color: ${t.vidroForte}; border-radius: 10px; padding: 2px 10px 2px 3px;
-  border: 1px solid ${t.borda}; margin: 1px 0; color: ${t.texto}; }
+/* Pílula da música pendurada no topo, no meio: capa, título e artista e a onda na cor principal */
+.vidro-pilula { background-color: ${t.vidroForte}; border-radius: 14px; padding: 5px 16px 5px 5px;
+  border: 1px solid ${t.borda}; color: ${t.texto}; min-width: 300px; font-family: ${fonte};
+  box-shadow: 0 6px 22px ${t.sombra}; }
 .vidro-pilula:hover { background-color: ${escuro ? 'rgba(40, 40, 46, 0.85)' : 'rgba(255, 255, 255, 0.9)'}; }
-.vidro-pilula-box { spacing: 8px; }
-.vidro-pilula-capa { width: 22px; height: 22px; border-radius: 6px; background-color: ${cor};
+.vidro-pilula-box { spacing: 11px; }
+.vidro-pilula-capa { width: 32px; height: 32px; border-radius: 9px; background-color: ${cor};
   color: ${t.sobreCor}; }
-.vidro-pilula-titulo { font-size: 11px; font-weight: 700; max-width: 280px; }
-.vidro-pilula-artista { font-size: 9px; color: ${t.texto2}; max-width: 280px; }
-.vidro-pilula-onda { color: ${cor}; margin-left: 14px; }
+.vidro-pilula-titulo { font-size: 13px; font-weight: 700; max-width: 320px; }
+.vidro-pilula-artista { font-size: 11px; font-weight: 500; color: ${t.texto2}; max-width: 320px; }
+.vidro-pilula-onda { color: ${corLegivel}; margin-left: 18px; }
 
 /* ===== Central de controle ===== */
 .quick-settings.vidro-central-menu { background-color: ${t.vidro}; border: 1px solid ${t.borda};
@@ -185,7 +186,7 @@ export function css(cor, escuro) {
 
 /* ===== Dock: vidro com cantos redondos, pontinho na cor principal ===== */
 #dashtodockContainer #dash .dash-background, #dashtodockContainer.bottom #dash .dash-background {
-  background-color: ${t.vidro}; border: 1px solid ${t.borda}; border-radius: 20px; }
+  background-color: ${t.vidroDock}; border: 1px solid ${t.borda}; border-radius: 20px; }
 #dashtodockContainer .app-well-app-running-dot, #dashtodockContainer .app-grid-running-dot {
   background-color: ${cor}; }
 #dashtodockContainer .dash-item-container .app-well-app:hover .overview-icon,

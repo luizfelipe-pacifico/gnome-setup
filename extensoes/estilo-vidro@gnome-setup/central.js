@@ -478,9 +478,21 @@ export class CentralDeControle {
             this._sistemaIrmao = sistema.get_next_sibling();
             menu._grid.set_child_above_sibling(sistema, null);
             this._sistema = sistema;
-            // O GNOME prende o menu Desligar ao botão dele dentro da linha (pensando nela no topo):
-            // com a linha no fim, ele abria lá em cima. Passa a abrir logo abaixo dos botões.
-            this._submenu(sistema, sistema);
+            // O menu Desligar continua abrindo no alto (logo abaixo da primeira linha, como no GNOME),
+            // mas na nossa camada: assim ele não estica o fundo escuro da Central até o pé da tela.
+            this._submenu(sistema, conexoes.get_children().find(c => c.visible) ?? conexoes);
+        }
+        // Submenus dos outros botões (Teclado, extensões): mesmo lugar do GNOME, mas na nossa camada
+        for (const item of menu._grid.get_children()) {
+            const m = item.menu;
+            if (!m || m.actor.get_parent() !== menu._overlay)
+                continue;
+            menu._overlay.remove_child(m.actor);
+            this._camada.add_child(m.actor);
+            m.actor.y_align = Clutter.ActorAlign.START;
+            m.connectObject('open-state-changed', () => this._folga(), this);
+            m.actor.connectObject('notify::height', () => this._folga(), this);
+            this._menus.push([m, null]);
         }
     }
 
@@ -565,7 +577,7 @@ export class CentralDeControle {
         let fundo = 0;
         for (const [m] of this._menus) {
             if (m.isOpen || m.actor.height > 0)
-                fundo = Math.max(fundo, m.actor.translation_y + m.actor.height);
+                fundo = Math.max(fundo, m.actor.y + m.actor.translation_y + m.actor.height);
         }
         const extra = Math.max(0, Math.ceil(fundo - grade.height));
         if (grade.margin_bottom !== extra)

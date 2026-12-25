@@ -8,10 +8,20 @@
   background-color: rgba(255, 255, 255, 0.82);
   color: #1d1d1f;
   font-family: "Inter Variable", "Inter", sans-serif;
+  /* Cores desenhadas no relógio e nos anéis (o estilo DMN troca por vidro e cor do papel de parede) */
+  -widget-tinta: #1d1d1f;
+  -widget-mostrador: #ffffff;
+  -widget-destaque: #ff9500;
+  -widget-trilho: rgba(0, 0, 0, 0.15);
+  -widget-carga: #34c759;
+  -widget-baixa: #ff3b30;
 }
 .widget-mesa.escuro {
   background-color: rgba(30, 30, 32, 0.78);
   color: #f5f5f7;
+  -widget-tinta: #f5f5f7;
+  -widget-mostrador: #141416;
+  -widget-trilho: rgba(255, 255, 255, 0.15);
 }
 .widget-mesa-relogio { padding: 8px; width: 148px; height: 148px; }
 

@@ -218,6 +218,15 @@ checa "DMN grava a versão clara e a escura do papel" bash -c '
   grep -q "\"picture-uri-dark\", Gio.File.new_for_path(escuro)" bin/seletor-de-tema'
 checa "relógio grande do DMN vem ligado" bash -c '
   grep -A1 "name=\"relogio\"" "$1/schemas/org.gnome.shell.extensions.estilo-vidro.gschema.xml" | grep -q "<default>true</default>"' _ "$V"
+# 2026-12-24: no DMN os widgets da mesa saem do visual de Mac e viram vidro com a cor do papel
+# de parede; o relógio e os anéis tiram as cores do CSS (-widget-*) para o DMN poder trocar
+checa "widgets da mesa ficam no estilo DMN" bash -c '
+  W=extensoes/widgets-mesa@gnome-setup
+  grep -q "style_class: .widgets-mesa.," $W/extension.js &&
+  grep -q "lookup_color(nome, true)" $W/extension.js &&
+  grep -q -- "-widget-destaque: #ff9500" $W/stylesheet.css &&
+  grep -q ".widgets-mesa StBoxLayout.widget-mesa {" "$1/tema.js" &&
+  grep -q "StWidget.widget-fotos {" "$1/tema.js"' _ "$V"
 
 echo "== Arquivos que o setup copia existem"
 for f in $(grep -hoE '\$(REPO_DIR|E)/[A-Za-z0-9_./{},-]+' setup.sh bin/aparencia-todos-usuarios | sort -u); do

@@ -38,6 +38,19 @@ function cartao(...classes) {
     });
 }
 
+// As cores desenhadas (mostrador, ponteiros, anéis) vêm do CSS do cartão, em propriedades
+// -widget-*: assim o estilo DMN troca tudo pelo vidro e pela cor do papel de parede.
+function corCss(area, nome, padrao) {
+    const [achou, cor] = area.get_theme_node().lookup_color(nome, true);
+    return achou ? [cor.red / 255, cor.green / 255, cor.blue / 255, cor.alpha / 255] : padrao;
+}
+
+function desenhavel() {
+    const area = new St.DrawingArea({x_expand: true, y_expand: true});
+    area.connect('style-changed', () => area.queue_repaint());
+    return area;
+}
+
 function abrir(id) {
     Gio.DesktopAppInfo.new(`${id}.desktop`)?.launch([], null);
 }
@@ -46,7 +59,7 @@ class Relogio {
     constructor(escuro) {
         this.actor = cartao('widget-mesa-relogio');
         this._escuro = escuro;
-        this._area = new St.DrawingArea({x_expand: true, y_expand: true});
+        this._area = desenhavel();
         this._area.connect('repaint', a => this._desenhar(a));
         this.actor.add_child(this._area);
         this.actor.connect('button-release-event', () => abrir('org.gnome.clocks'));
@@ -61,18 +74,24 @@ class Relogio {
         const [w, h] = area.get_surface_size();
         const r = Math.min(w, h) / 2;
         const escuro = this._escuro();
-        const tinta = escuro ? [0.96, 0.96, 0.97] : [0.11, 0.11, 0.12];
+        const tinta = corCss(area, '-widget-tinta', escuro ? [0.96, 0.96, 0.97, 1] : [0.11, 0.11, 0.12, 1]);
+        const fundo = corCss(area, '-widget-mostrador', escuro ? [0.08, 0.08, 0.09, 1] : [1, 1, 1, 1]);
+        const borda = corCss(area, '-widget-mostrador-borda', [0, 0, 0, 0]);
+        const destaque = corCss(area, '-widget-destaque', [1, 0.58, 0, 1]);
         cr.translate(w / 2, h / 2);
 
         // Mostrador
         cr.arc(0, 0, r - 1, 0, 2 * Math.PI);
-        cr.setSourceRGB(...(escuro ? [0.08, 0.08, 0.09] : [1, 1, 1]));
-        cr.fill();
+        cr.setSourceRGBA(...fundo);
+        cr.fillPreserve();
+        cr.setSourceRGBA(...borda);
+        cr.setLineWidth(1);
+        cr.stroke();
 
         // Números de 1 a 12
         cr.selectFontFace('Inter', Cairo.FontSlant.NORMAL, Cairo.FontWeight.BOLD);
         cr.setFontSize(r * 0.2);
-        cr.setSourceRGB(...tinta);
+        cr.setSourceRGBA(...tinta);
         for (let n = 1; n <= 12; n++) {
             const ang = n * Math.PI / 6;
             const texto = String(n);
@@ -89,7 +108,7 @@ class Relogio {
         const ponteiro = (ang, comp, larg, cor) => {
             cr.save();
             cr.rotate(ang);
-            cr.setSourceRGB(...cor);
+            cr.setSourceRGBA(...cor);
             cr.setLineWidth(larg);
             cr.setLineCap(Cairo.LineCap.ROUND);
             cr.moveTo(0, r * 0.12);
@@ -99,9 +118,9 @@ class Relogio {
         };
         ponteiro(hora * Math.PI / 6, r * 0.45, r * 0.07, tinta);
         ponteiro(min * Math.PI / 30, r * 0.68, r * 0.05, tinta);
-        ponteiro(seg * Math.PI / 30, r * 0.74, r * 0.02, [1, 0.58, 0]);
+        ponteiro(seg * Math.PI / 30, r * 0.74, r * 0.02, destaque);
         cr.arc(0, 0, r * 0.045, 0, 2 * Math.PI);
-        cr.setSourceRGB(1, 0.58, 0);
+        cr.setSourceRGBA(...destaque);
         cr.fill();
         cr.$dispose();
     }
@@ -148,7 +167,7 @@ class Clima {
         this.actor = cartao('widget-mesa-clima');
         this._cidade = new St.Label({style_class: 'widget-mesa-cidade'});
         this._temp = new St.Label({style_class: 'widget-mesa-temp'});
-        this._icone = new St.Icon({icon_size: 22, x_align: Clutter.ActorAlign.START});
+        this._icone = new St.Icon({style_class: 'widget-mesa-icone', icon_size: 22, x_align: Clutter.ActorAlign.START});
         this._ceu = new St.Label({style_class: 'widget-mesa-ceu'});
         this._aviso = new St.Label({style_class: 'widget-mesa-aviso', y_expand: true,
             y_align: Clutter.ActorAlign.CENTER});
@@ -229,7 +248,7 @@ class Baterias {
             .filter(d => APARELHOS.has(d.kind) && d.is_present && (d.kind !== UPower.DeviceKind.BATTERY || d.power_supply))
             .slice(0, 4);
         this._aparelhos.forEach((d, i) => {
-            const area = new St.DrawingArea({x_expand: true, y_expand: true});
+            const area = desenhavel();
             area.connect('repaint', a => this._anel(a, d));
             const icone = new St.Icon({icon_name: APARELHOS.get(d.kind), icon_size: 18,
                 x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
@@ -254,15 +273,15 @@ class Baterias {
         cr.setLineWidth(5);
         cr.setLineCap(Cairo.LineCap.ROUND);
         cr.arc(w / 2, h / 2, r, 0, 2 * Math.PI);
-        const trilho = this._escuro() ? 1 : 0;
-        cr.setSourceRGBA(trilho, trilho, trilho, 0.15);
+        const t = this._escuro() ? 1 : 0;
+        cr.setSourceRGBA(...corCss(area, '-widget-trilho', [t, t, t, 0.15]));
         cr.stroke();
         if (pct > 0) {
             cr.arc(w / 2, h / 2, r, -Math.PI / 2, -Math.PI / 2 + pct * 2 * Math.PI);
             if (pct <= 0.2 && !carregando)
-                cr.setSourceRGB(1, 0.23, 0.19);
+                cr.setSourceRGBA(...corCss(area, '-widget-baixa', [1, 0.23, 0.19, 1]));
             else
-                cr.setSourceRGB(0.2, 0.78, 0.35);
+                cr.setSourceRGBA(...corCss(area, '-widget-carga', [0.2, 0.78, 0.35, 1]));
             cr.stroke();
         }
         cr.$dispose();
@@ -283,6 +302,7 @@ export default class WidgetsMesa extends Extension {
         this._settings = this.getSettings();
         this._interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         this._coluna = new St.BoxLayout({
+            style_class: 'widgets-mesa',
             orientation: Clutter.Orientation.VERTICAL,
             style: `spacing: ${ESPACO}px;`,
         });

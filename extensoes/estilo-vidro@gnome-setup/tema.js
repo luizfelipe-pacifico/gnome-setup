@@ -32,6 +32,8 @@ export function css(cor, escuro) {
     const t = tokens(cor, escuro);
     const fonte = '"Inter Variable", "Inter", sans-serif';
     const corHover = clarear(cor, escuro ? 0.12 : -0.08);
+    // A cor do papel de parede como texto/traço solto sobre o vidro: clareada no escuro, escurecida no claro
+    const corLegivel = escuro ? clarear(cor, 0.3) : clarear(cor, -0.15);
     return `
 /* ===== Barra de cima: totalmente transparente, mesclada com o papel de parede; hora no canto ===== */
 #panel.vidro-barra { background-color: transparent !important; background-gradient-direction: none;
@@ -196,6 +198,29 @@ export function css(cor, escuro) {
   color: ${t.texto}; }
 .search-entry:focus { border-color: ${cor}; }
 .app-well-app:focus .overview-icon, .app-well-app:selected .overview-icon { background-color: ${t.cartaoAtivo}; }
+
+/* ===== Widgets da área de trabalho (Relógio, Calendário, Clima, Baterias, Fotos) =====
+   Saem do visual de Mac (cartão branco, vermelho, laranja, céu azul) para o vidro do DMN:
+   mesmo cartão da central, cor do papel de parede nos destaques e números pesados como o
+   relógio grande. O tipo (StBoxLayout/StWidget) no seletor ganha do CSS da própria extensão. */
+.widgets-mesa StBoxLayout.widget-mesa { background-color: ${t.vidro}; border: 1px solid ${t.borda};
+  border-radius: 24px; box-shadow: 0 12px 34px ${t.sombra}; color: ${t.texto}; font-family: ${fonte};
+  background-gradient-direction: none;
+  -widget-tinta: ${t.texto}; -widget-mostrador: ${t.cartao}; -widget-mostrador-borda: ${t.borda};
+  -widget-destaque: ${corLegivel}; -widget-trilho: ${t.trilho}; -widget-carga: ${corLegivel};
+  -widget-baixa: #ff453a; }
+.widgets-mesa StBoxLayout.widget-mesa:hover { background-color: ${t.vidroForte}; }
+.widgets-mesa .widget-mesa-semana { color: ${corLegivel}; font-size: 12px; font-weight: 800;
+  letter-spacing: 2px; }
+.widgets-mesa .widget-mesa-dia { font-size: 64px; font-weight: 800; letter-spacing: -2px; }
+.widgets-mesa .widget-mesa-mes { color: ${t.texto2}; font-size: 13px; font-weight: 600; opacity: 1; }
+.widgets-mesa .widget-mesa-cidade { font-size: 12.5px; font-weight: 700; }
+.widgets-mesa .widget-mesa-temp { font-size: 50px; font-weight: 800; letter-spacing: -2px; }
+.widgets-mesa .widget-mesa-icone { color: ${corLegivel}; }
+.widgets-mesa .widget-mesa-ceu, .widgets-mesa .widget-mesa-aviso { color: ${t.texto2}; font-size: 11px;
+  font-weight: 600; }
+StWidget.widget-fotos { border: 1px solid ${t.borda}; border-radius: 24px; box-shadow: 0 12px 34px ${t.sombra}; }
+StWidget.widget-fotos-foto { border-radius: 23px; }
 
 /* ===== Relógio grande na área de trabalho ===== */
 .vidro-relogio { spacing: 0; font-family: ${fonte}; }

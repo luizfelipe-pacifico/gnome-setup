@@ -17,85 +17,12 @@ MAX_DAYS=30
 # apaga logs de crash com mais de $MAX_DAYS dias (roda a cada abertura do RPCS3)
 [ -d "$CRASH_DIR" ] && find "$CRASH_DIR" -type f \( -name '*.log' -o -name '*.resumo.txt' \) -mtime +$((MAX_DAYS - 1)) -delete
 
-# perfil de força do volante G29 (pesado). Ajuste os números aqui: graus mola amortecimento
-[ -x "$HOME/.local/bin/g29-ffb" ] && "$HOME/.local/bin/g29-ffb" 360 100 100 >/dev/null 2>&1
-# força extra aplicada pelo RPCS3 em cima do que o jogo manda (100 = original, 150 = 50% mais pesado)
-export RPCS3_G27_FFB_GAIN=200
-# calibração dos pedais (curso real de cada um); ajuste os números dentro do g29-pedais
-[ -x "$HOME/.local/bin/g29-pedais" ] && "$HOME/.local/bin/g29-pedais" >/dev/null 2>&1
-
-# Volante: conectar/desconectar QUALQUER USB com o jogo aberto (ex.: o DualShock 4 pelo cabo)
-# faz o F1 travar o vídeo (RSX: semaphore_acquire timeout, 1 s por vez) e o volante parar.
-# Por isso: tudo conectado ANTES de abrir; e um aviso se algo mudar durante o jogo.
-if command -v notify-send >/dev/null 2>&1 && \
-   ! ls /sys/bus/hid/devices/ 2>/dev/null | grep -qiE '046D:C24F|046D:C260'; then
-    notify-send -i input-gaming "Volante G29 não detectado" \
-        "Ligue o volante (cabo USB + fonte) antes de abrir o jogo."
-fi
-
-usb_watch_pid=""
-if command -v udevadm >/dev/null 2>&1 && command -v notify-send >/dev/null 2>&1; then
-    (
-        last=0
-        udevadm monitor --udev --subsystem-match=usb/usb_device 2>/dev/null |
-        while read -r _ _ action _; do
-            case "$action" in add|remove) ;; *) continue ;; esac
-            now=$(date +%s); (( now - last < 15 )) && continue; last=$now
-            notify-send -u critical -i dialog-warning "USB mudou com o jogo aberto" \
-                "Se o jogo travar ou o volante parar, feche e abra o jogo de novo. Conecte controle e volante antes de abrir o RPCS3."
-        done
-    ) &
-    usb_watch_pid=$!
-fi
-
-# RPCS3 compilado localmente com a correção de savestate + volante (USB emulado sobrevive ao
-# "carregar savestate"). Código em ~/Apps/rpcs3-src. Se não existir, usa o RPCS3 do sistema.
-RPCS3_BIN=/usr/bin/rpcs3
-[ -x "$HOME/Apps/rpcs3-src/build/bin/rpcs3" ] && RPCS3_BIN="$HOME/Apps/rpcs3-src/build/bin/rpcs3"
-
-# CPU híbrida (Intel P + E cores): o rsx::thread e a thread principal do jogo ficavam pulando
-# para núcleos E e travavam o F1 (RSX em ~80%, GPU ociosa). Fixa:
-#   rsx::thread, RSX Offloader e PPU principal -> só núcleos P
-#   SPUs                                      -> só núcleos E
-#   o resto                                   -> P + E (fora os LP-E lentos)
-# Roda em loop porque as threads nascem ao abrir o jogo e as SPUs são recriadas a cada corrida.
-pin_pid=""
-P_CPUS=$(cat /sys/devices/cpu_core/cpus 2>/dev/null)
-E_CPUS=$(cat /sys/devices/cpu_atom/cpus 2>/dev/null)
-if [ -n "$P_CPUS" ] && [ -n "$E_CPUS" ] && command -v taskset >/dev/null 2>&1; then
-    (
-        declare -A want_tid
-        aff_of() { aff=; local k v; while read -r k v; do [ "$k" = Cpus_allowed_list: ] && { aff=$v; return; }; done < "$1"; }
-        while sleep 3; do
-            pid=$(pgrep -n -x rpcs3) || continue
-            for t in /proc/"$pid"/task/*; do
-                tid=${t##*/}
-                read -r name < "$t/comm" 2>/dev/null || continue
-                case "$name" in
-                    "rsx::thread"|"RSX Offloader"|"PPU[0x1000000]"*) cpus=$P_CPUS ;;
-                    SPU\[*) cpus=$E_CPUS ;;
-                    *) cpus="$P_CPUS,$E_CPUS" ;;
-                esac
-                # o RPCS3 redefine a afinidade às vezes: confere a atual (sem fork) e refaz se mudou
-                aff_of "$t/status" 2>/dev/null
-                [ "${want_tid[$tid]}" = "$name|$aff" ] && continue
-                taskset -pc "$cpus" "$tid" >/dev/null 2>&1 || continue
-                aff_of "$t/status" 2>/dev/null; want_tid[$tid]="$name|$aff"
-            done
-        done
-    ) &
-    pin_pid=$!
-fi
-
 if command -v gamemoderun >/dev/null 2>&1; then
-    gamemoderun "$RPCS3_BIN" "$@"
+    gamemoderun /usr/bin/rpcs3 "$@"
 else
-    "$RPCS3_BIN" "$@"
+    /usr/bin/rpcs3 "$@"
 fi
 code=$?
-
-[ -n "$usb_watch_pid" ] && { pkill -P "$usb_watch_pid" 2>/dev/null; kill "$usb_watch_pid" 2>/dev/null; }
-[ -n "$pin_pid" ] && kill "$pin_pid" 2>/dev/null
 
 [ -f "$LOG" ] || exit $code
 

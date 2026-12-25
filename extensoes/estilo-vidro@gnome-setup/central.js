@@ -391,6 +391,13 @@ export class CentralDeControle {
         const qs = this._qs;
         const menu = qs.menu;
         menu.box.add_style_class_name('vidro-central-menu');
+        // Submenu aberto (Desligar, redes, Bluetooth, som): o GNOME só escurece o fundo, mas com o
+        // vidro translúcido os cartões de trás vazam pelo submenu. Os cartões quase somem enquanto ele está aberto.
+        menu._setDimmed = function (dim) {
+            this._grid.ease({opacity: dim ? 20 : 255, duration: 200,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            return Object.getPrototypeOf(this)._setDimmed.call(this, dim);
+        };
 
         this.actor = caixa('vidro-central', true, {x_expand: true});
         const topo = caixa('vidro-central-topo');
@@ -534,6 +541,9 @@ export class CentralDeControle {
             return;
         const menu = this._qs.menu;
         menu.box.remove_style_class_name('vidro-central-menu');
+        delete menu._setDimmed;
+        menu._grid.remove_transition('opacity');
+        menu._grid.opacity = 255;
         for (const [m, c] of this._menus) {
             m.disconnectObject(this);
             m.close(false);

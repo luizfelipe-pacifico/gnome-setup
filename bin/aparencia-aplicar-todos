@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Grava a aparência como padrão do sistema (todos os usuários e a tela de login) via dconf.
 # Roda como root (pkexec).
-# Uso: aparencia-aplicar-todos <dark|light> <apple|gnome> <partes-com-vidro separadas por vírgula>
+# Uso: aparencia-aplicar-todos <dark|light> <apple|vidro|gnome> <partes-com-vidro separadas por vírgula>
 set -e
 case "$1" in dark) SCHEME=prefer-dark ;; light) SCHEME=default ;; *) echo "modo inválido" >&2; exit 1 ;; esac
-case "$2" in apple|gnome) ;; *) echo "estilo inválido" >&2; exit 1 ;; esac
+case "$2" in apple|vidro|gnome) ;; *) echo "estilo inválido" >&2; exit 1 ;; esac
 [[ "$3" =~ ^[a-z,-]*$ ]] || { echo "partes inválidas" >&2; exit 1; }
 
 # Sem este perfil o GNOME não lê os padrões do sistema (não apaga um que já exista)
@@ -16,10 +16,12 @@ F=/etc/dconf/db/local.d/00-aparencia
 {
   echo "[org/gnome/desktop/interface]"
   echo "color-scheme='$SCHEME'"
-  if [ "$2" = apple ]; then
+  if [ "$2" != gnome ]; then
     # Ponteiro, ícones e fonte só se estiverem instalados para o sistema
     [ -d /usr/share/icons/macOS/cursors ] && echo "cursor-theme='macOS'"
-    if [ -d /usr/local/share/icons/MacApps ]; then
+    if [ "$2" = vidro ]; then
+      [ -d /usr/local/share/icons/VidroApps ] && echo "icon-theme='VidroApps'"
+    elif [ -d /usr/local/share/icons/MacApps ]; then
       if [ "$1" = dark ] && [ -d /usr/local/share/icons/MacApps-dark ]; then echo "icon-theme='MacApps-dark'"
       else echo "icon-theme='MacApps'"; fi
     fi
@@ -40,10 +42,12 @@ F=/etc/dconf/db/local.d/00-aparencia
   echo
   echo "[org/gnome/shell]"
   # Dock, menu do pé do GNOME (com o Aparência…) e seleção limpa sempre; vidro e efeito de
-  # minimizar só no estilo Apple
+  # minimizar nos estilos Apple e Vidro (o Vidro também liga a extensão dele)
   BASE="'dash-to-dock@micxgx.gmail.com', 'kiwimenu@kemma', 'selecao-limpa@gnome-setup'"
   if [ "$2" = apple ]; then
     echo "enabled-extensions=[$BASE, 'blur-my-shell@aunetx', 'compiz-alike-magic-lamp-effect@hermes83.github.com']"
+  elif [ "$2" = vidro ]; then
+    echo "enabled-extensions=[$BASE, 'blur-my-shell@aunetx', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'estilo-vidro@gnome-setup']"
   else echo "enabled-extensions=[$BASE]"; fi
   echo
   echo "[org/gnome/shell/extensions/kiwimenu]"

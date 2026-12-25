@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala o que o estilo Apple (macOS) precisa: vidro (Blur my Shell), ponteiro macOS,
+# Instala o que os estilos Apple (macOS) e Vidro precisam: vidro (Blur my Shell), ponteiro macOS,
 # ícones de apps estilo Mac, fonte Inter e o efeito de minimizar "lâmpada mágica".
 # Pensado para ocupar pouco: sem sobras de compilação e só alguns ícones (poucos KB).
 # Botões coloridos, dock, barra, atalhos e papel de parede são só configuração: o app aplica.
@@ -322,6 +322,73 @@ EOF
   sudo gtk-update-icon-cache -qf "$MAC-dark" || true
   rm -rf "$TMP"
 fi
+# Estilo Vidro: ícones de apps no jeito do Windows 11 (Fluent, de vinceliuice) num tema "VidroApps"
+# (~6 MB, só os apps; símbolos e barra continuam os do GNOME). As pastas ficam em "modelo-pastas":
+# a extensão estilo-vidro pinta uma cópia delas na cor do papel de parede (tema VidroApps-cor no home).
+# Para mudar a escolha, edite abaixo e aumente VIDRO_VERSAO.
+VIDRO=/usr/local/share/icons/VidroApps
+VIDRO_VERSAO=2
+if [ "$(cat "$VIDRO/.versao" 2>/dev/null)" != "$VIDRO_VERSAO" ]; then
+  TMP=$(mktemp -d)
+  curl -fsSL https://github.com/vinceliuice/Fluent-icon-theme/archive/refs/heads/master.tar.gz |
+    tar xz -C "$TMP" --strip-components=1
+  OUT="$TMP/VidroApps"
+  mkdir -p "$OUT/apps/scalable" "$OUT/places/scalable" "$OUT/modelo-pastas"
+  # Desenhos de verdade + os links do Fluent (outros nomes do mesmo app, ex.: org.gnome.Nautilus ->
+  # file-manager), que só funcionam na mesma pasta: ficam como links, sem gastar espaço
+  cp "$TMP"/src/scalable/apps/*.svg "$OUT/apps/scalable/"
+  cp -P -n "$TMP"/links/scalable/apps/*.svg "$OUT/apps/scalable/"
+  find "$OUT/apps/scalable" -xtype l -delete   # links sem destino
+  # Pastas: nome do Fluent -> nomes que o GNOME pede
+  while read -r src nomes; do
+    [ -f "$TMP/src/scalable/places/$src.svg" ] || continue
+    for n in $nomes; do
+      cp "$TMP/src/scalable/places/$src.svg" "$OUT/places/scalable/$n.svg"
+      cp "$TMP/src/scalable/places/$src.svg" "$OUT/modelo-pastas/$n.svg"
+    done
+  done <<'EOF'
+default-folder folder folder-blue
+default-folder-documents folder-documents folder-document
+default-folder-download folder-download folder-downloads
+default-folder-music folder-music
+default-folder-pictures folder-pictures folder-images
+default-folder-video folder-videos folder-video
+default-folder-templates folder-templates
+default-folder-publicshare folder-publicshare folder-public
+default-folder-recent folder-recent
+default-user-desktop user-desktop
+default-user-home user-home
+EOF
+  cat > "$OUT/index.theme" <<'EOF'
+[Icon Theme]
+Name=VidroApps
+Comment=Ícones de apps no estilo do Windows 11 (Fluent); o resto vem do Adwaita
+Inherits=Adwaita,hicolor
+Directories=apps/scalable,places/scalable
+
+[apps/scalable]
+Size=128
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Applications
+
+[places/scalable]
+Size=64
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Places
+EOF
+  echo "$VIDRO_VERSAO" > "$OUT/.versao"
+  sudo rm -rf "$VIDRO"
+  sudo mkdir -p "$(dirname "$VIDRO")"
+  sudo cp -r "$OUT" "$VIDRO"
+  sudo chmod -R a+rX "$VIDRO"
+  sudo gtk-update-icon-cache -qf "$VIDRO" || true
+  rm -rf "$TMP"
+fi
+
 pacman -Q whitesur-icon-theme &>/dev/null && sudo pacman -Rns --noconfirm whitesur-icon-theme
 # Cópia do ponteiro no home (versão antiga deste script) duplica o que o pacote já instalou
 [ -d /usr/share/icons/macOS ] && rm -rf "$HOME/.local/share/icons/macOS" "$HOME/.local/share/icons/macOS-White"

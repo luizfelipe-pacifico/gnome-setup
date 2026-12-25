@@ -1,0 +1,209 @@
+// O visual inteiro sai de poucos padrões tirados da central de controle da referência:
+//   vidro escuro bem transparente + borda fina clara, cartões um pouco mais claros por dentro,
+//   cantos bem redondos (painel 26, cartão 18), bolinhas coloridas de 34 px com ícone branco,
+//   títulos em negrito pequeno com o estado em cinza embaixo, e controles deslizantes grossos
+//   na cor principal com a bolinha branca grande. Daqui vale para barra, dock, calendário,
+//   notificações, menus, avisos de volume e trocador de janelas.
+import {clarear, corDoTexto, rgba} from './cor.js';
+
+export function tokens(cor, escuro) {
+    return escuro ? {
+        cor, sobreCor: corDoTexto(cor),
+        vidro: 'rgba(20, 20, 24, 0.46)', vidroForte: 'rgba(22, 22, 26, 0.72)',
+        borda: 'rgba(255, 255, 255, 0.11)',
+        cartao: 'rgba(255, 255, 255, 0.075)', cartaoHover: 'rgba(255, 255, 255, 0.12)',
+        cartaoAtivo: 'rgba(255, 255, 255, 0.17)',
+        texto: '#ffffff', texto2: 'rgba(255, 255, 255, 0.55)', texto3: 'rgba(255, 255, 255, 0.35)',
+        cinza: 'rgba(255, 255, 255, 0.16)', trilho: 'rgba(255, 255, 255, 0.14)',
+        sombra: 'rgba(0, 0, 0, 0.45)',
+    } : {
+        cor, sobreCor: corDoTexto(cor),
+        vidro: 'rgba(250, 250, 252, 0.52)', vidroForte: 'rgba(250, 250, 252, 0.80)',
+        borda: 'rgba(255, 255, 255, 0.55)',
+        cartao: 'rgba(255, 255, 255, 0.50)', cartaoHover: 'rgba(255, 255, 255, 0.68)',
+        cartaoAtivo: 'rgba(255, 255, 255, 0.85)',
+        texto: '#1b1b1d', texto2: 'rgba(0, 0, 0, 0.52)', texto3: 'rgba(0, 0, 0, 0.32)',
+        cinza: 'rgba(0, 0, 0, 0.10)', trilho: 'rgba(0, 0, 0, 0.10)',
+        sombra: 'rgba(0, 0, 0, 0.20)',
+    };
+}
+
+export function css(cor, escuro) {
+    const t = tokens(cor, escuro);
+    const fonte = '"Inter Variable", "Inter", sans-serif';
+    const corHover = clarear(cor, escuro ? 0.12 : -0.08);
+    return `
+/* ===== Barra de cima: totalmente transparente, mesclada com o papel de parede; hora no canto ===== */
+#panel.vidro-barra { background-color: transparent !important; background-gradient-direction: none;
+  box-shadow: none; font-family: ${fonte}; font-weight: 500; height: 30px; }
+#panel.vidro-barra .panel-button { color: #ffffff; font-weight: 500; border-radius: 8px;
+  -natural-hpadding: 10px; -minimum-hpadding: 6px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+  icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); }
+#panel.vidro-barra .panel-button:hover { background-color: rgba(255, 255, 255, 0.14); }
+#panel.vidro-barra .panel-button:active, #panel.vidro-barra .panel-button:checked,
+#panel.vidro-barra .panel-button:focus { background-color: rgba(255, 255, 255, 0.22); box-shadow: none; }
+#panel.vidro-barra .clock { font-feature-settings: "tnum"; }
+#panel.vidro-barra .panel-status-indicators-box { spacing: 10px; }
+
+/* Pílula da música no meio da barra */
+.vidro-pilula { background-color: ${t.vidroForte}; border-radius: 10px; padding: 2px 10px 2px 3px;
+  border: 1px solid ${t.borda}; margin: 1px 0; color: ${t.texto}; }
+.vidro-pilula:hover { background-color: ${escuro ? 'rgba(40, 40, 46, 0.85)' : 'rgba(255, 255, 255, 0.9)'}; }
+.vidro-pilula-box { spacing: 8px; }
+.vidro-pilula-capa { width: 22px; height: 22px; border-radius: 6px; background-color: ${cor};
+  color: ${t.sobreCor}; }
+.vidro-pilula-titulo { font-size: 11px; font-weight: 700; max-width: 280px; }
+.vidro-pilula-artista { font-size: 9px; color: ${t.texto2}; max-width: 280px; }
+.vidro-pilula-onda { color: ${cor}; margin-left: 14px; }
+
+/* ===== Central de controle ===== */
+.quick-settings.vidro-central-menu { background-color: ${t.vidro}; border: 1px solid ${t.borda};
+  border-radius: 26px; padding: 12px; box-shadow: 0 12px 40px ${t.sombra}; color: ${t.texto};
+  font-family: ${fonte}; width: 380px; }
+.vidro-central-menu .quick-settings-grid { spacing-rows: 10px; spacing-columns: 10px; }
+.vidro-central { spacing: 10px; }
+.vidro-central-topo { spacing: 10px; }
+.vidro-coluna { spacing: 10px; }
+.vidro-blocos { spacing: 10px; }
+
+.vidro-cartao { background-color: ${t.cartao}; border-radius: 18px; color: ${t.texto}; }
+.vidro-conexoes { padding: 6px; spacing: 2px; }
+
+.vidro-linha { border-radius: 13px; padding: 7px 6px; color: ${t.texto}; }
+.vidro-linha:hover, .vidro-economia:hover, .vidro-bloco:hover { background-color: ${t.cartaoHover}; }
+.vidro-linha:active, .vidro-economia:active, .vidro-bloco:active { background-color: ${t.cartaoAtivo}; }
+.vidro-linha-box { spacing: 10px; }
+.vidro-linha-textos { spacing: 1px; }
+.vidro-titulo { font-size: 12.5px; font-weight: 700; color: ${t.texto}; }
+.vidro-subtitulo { font-size: 10.5px; font-weight: 500; color: ${t.texto2}; }
+.vidro-seta { icon-size: 12px; color: ${t.texto3}; }
+
+/* Bolinhas: na cor principal quando ligado, cinza quando desligado; bateria sempre verde */
+.vidro-circulo { width: 34px; height: 34px; border-radius: 99px; background-color: ${t.cinza};
+  color: ${t.texto}; }
+.vidro-circulo:hover { background-color: ${t.cartaoAtivo}; }
+.vidro-circulo.vidro-destaque:checked { background-color: ${cor}; color: ${t.sobreCor}; }
+.vidro-circulo.vidro-destaque:checked:hover { background-color: ${corHover}; }
+.vidro-circulo.vidro-verde:checked { background-color: #30c552; color: #fff; }
+.vidro-circulo.vidro-cinza:checked { background-color: ${cor}; color: ${t.sobreCor}; }
+.vidro-circulo-icone { icon-size: 16px; }
+
+/* Música */
+.vidro-musica { padding: 10px; spacing: 8px; min-height: 86px; }
+.vidro-musica-topo { spacing: 9px; }
+.vidro-musica-textos { spacing: 1px; }
+.vidro-capa { width: 38px; height: 38px; border-radius: 9px; background-color: ${cor};
+  color: ${t.sobreCor}; }
+.vidro-musica-botoes { spacing: 14px; }
+.vidro-musica-botao { width: 30px; height: 26px; border-radius: 8px; color: ${t.texto}; }
+.vidro-musica-botao:hover { background-color: ${t.cartaoHover}; }
+.vidro-musica-botao.principal { background-color: ${t.cartaoHover}; }
+.vidro-musica-botao.principal:hover { background-color: ${t.cartaoAtivo}; }
+.vidro-musica-botao:insensitive { color: ${t.texto3}; }
+
+/* Blocos pequenos */
+.vidro-bloco { padding: 10px 4px; min-height: 52px; }
+.vidro-bloco-box { spacing: 5px; }
+.vidro-bloco-icone { icon-size: 16px; color: ${t.texto}; }
+.vidro-bloco-titulo { font-size: 10px; font-weight: 700; color: ${t.texto}; text-align: center; }
+.vidro-bloco:checked { background-color: ${rgba(cor, escuro ? 0.32 : 0.25)}; }
+.vidro-bloco:checked .vidro-bloco-icone { color: ${escuro ? clarear(cor, 0.35) : clarear(cor, -0.2)}; }
+
+/* Economia de energia */
+.vidro-economia { padding: 9px 12px 9px 9px; }
+.vidro-economia .toggle-switch { width: 44px; height: 24px; background-size: 44px 24px;
+  border-radius: 99px; background-color: ${t.trilho}; }
+.vidro-economia .toggle-switch:checked { background-color: ${cor}; }
+.vidro-economia .toggle-switch .handle, .vidro-economia .toggle-switch-handle { background-color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+
+/* Tela e Som: deslizante grosso */
+.vidro-slider-cartao { padding: 11px 14px 13px 12px; spacing: 9px; }
+.vidro-slider-topo { spacing: 6px; }
+.vidro-slider-valor { border-radius: 8px; padding: 1px 4px; }
+.vidro-slider-valor:hover { background-color: ${t.cartaoHover}; }
+.vidro-slider-valor-box { spacing: 4px; }
+.vidro-slider-linha { spacing: 12px; }
+.vidro-slider-icone { width: 30px; height: 30px; border-radius: 99px; background-color: ${t.cinza};
+  color: ${t.texto}; }
+.vidro-slider-icone:hover { background-color: ${t.cartaoAtivo}; }
+.slider.vidro-slider { height: 26px; color: #ffffff; -barlevel-height: 12px;
+  -barlevel-background-color: ${t.trilho}; -barlevel-active-background-color: ${cor};
+  -barlevel-overdrive-color: ${clarear(cor, -0.25)}; -slider-handle-radius: 11px; }
+.slider.vidro-slider:hover { color: #ffffff; }
+
+/* Os botões do GNOME que sobram (bateria/desligar, avião...) no mesmo vidro */
+.vidro-central-menu .quick-toggle { background-color: ${t.cartao}; color: ${t.texto}; border-radius: 16px;
+  box-shadow: none; min-height: 46px; }
+.vidro-central-menu .quick-toggle:hover { background-color: ${t.cartaoHover}; }
+.vidro-central-menu .quick-toggle:checked { background-color: ${cor}; color: ${t.sobreCor}; }
+.vidro-central-menu .quick-toggle-has-menu { border-radius: 16px; }
+.vidro-central-menu .quick-settings-system-item .icon-button,
+.vidro-central-menu .quick-settings-system-item .power-item {
+  background-color: ${t.cartao}; color: ${t.texto}; border-radius: 99px; }
+.vidro-central-menu .quick-settings-system-item .icon-button:hover { background-color: ${t.cartaoHover}; }
+.vidro-central-menu .slider { -barlevel-active-background-color: ${cor}; -barlevel-height: 10px; }
+.quick-toggle-menu { background-color: ${t.vidroForte}; border-radius: 20px; border: 1px solid ${t.borda};
+  color: ${t.texto}; }
+.quick-toggle-menu .header .icon { background-color: ${cor}; color: ${t.sobreCor}; }
+.quick-toggle-menu .popup-menu-item:hover { background-color: ${t.cartaoHover}; }
+
+/* ===== Calendário, notificações e menus ===== */
+.popup-menu-content, .candidate-popup-content { background-color: ${t.vidro}; border: 1px solid ${t.borda};
+  border-radius: 18px; box-shadow: 0 10px 32px ${t.sombra}; color: ${t.texto}; font-family: ${fonte}; }
+.popup-menu-item { border-radius: 10px; }
+.popup-menu-item:hover, .popup-menu-item:focus { background-color: ${t.cartaoHover}; color: ${t.texto}; }
+.popup-menu-item:checked, .popup-menu-item:active { background-color: ${cor}; color: ${t.sobreCor}; }
+.popup-separator-menu-item .popup-separator-menu-item-separator { background-color: ${t.borda}; }
+.datemenu-popover { border-radius: 24px; }
+.datemenu-today-button, .calendar, .events-button, .weather-button, .world-clocks-button, .message {
+  background-color: ${t.cartao}; border-radius: 18px; color: ${t.texto}; }
+.datemenu-today-button:hover, .events-button:hover, .weather-button:hover, .world-clocks-button:hover,
+.message:hover { background-color: ${t.cartaoHover}; }
+.calendar .calendar-day.calendar-today, .calendar .calendar-day.calendar-today:selected {
+  background-color: ${cor}; color: ${t.sobreCor}; }
+.calendar .calendar-day:selected { background-color: ${t.cartaoAtivo}; color: ${t.texto}; }
+.calendar .calendar-day-with-events { color: ${cor}; }
+.notification-banner { background-color: ${t.vidroForte}; border: 1px solid ${t.borda};
+  border-radius: 18px; color: ${t.texto}; box-shadow: 0 8px 28px ${t.sombra}; }
+.message .message-header .message-source-icon { color: ${cor}; }
+.toggle-switch:checked { background-color: ${cor}; }
+
+/* ===== Avisos de volume/brilho, trocador de janelas e diálogos ===== */
+.osd-window { background-color: ${t.vidroForte}; border: 1px solid ${t.borda}; border-radius: 22px;
+  color: ${t.texto}; box-shadow: 0 8px 28px ${t.sombra}; }
+.osd-window .level { -barlevel-height: 10px; -barlevel-background-color: ${t.trilho};
+  -barlevel-active-background-color: ${cor}; }
+.switcher-list, .workspace-switcher { background-color: ${t.vidroForte}; border: 1px solid ${t.borda};
+  border-radius: 24px; color: ${t.texto}; }
+.switcher-list .item-box:selected { background-color: ${t.cartaoAtivo}; border-radius: 16px; }
+.modal-dialog { background-color: ${t.vidroForte}; border: 1px solid ${t.borda}; border-radius: 24px;
+  color: ${t.texto}; }
+.modal-dialog .modal-dialog-button.default, .button.default { background-color: ${cor}; color: ${t.sobreCor}; }
+
+/* ===== Dock: vidro com cantos redondos, pontinho na cor principal ===== */
+#dashtodockContainer #dash .dash-background, #dashtodockContainer.bottom #dash .dash-background {
+  background-color: ${t.vidro}; border: 1px solid ${t.borda}; border-radius: 20px; }
+#dashtodockContainer .app-well-app-running-dot, #dashtodockContainer .app-grid-running-dot {
+  background-color: ${cor}; }
+#dashtodockContainer .dash-item-container .app-well-app:hover .overview-icon,
+#dashtodockContainer .dash-item-container .show-apps:hover .overview-icon {
+  background-color: ${t.cartaoHover}; border-radius: 14px; }
+
+/* Tela de apps e pastas */
+.app-folder-dialog { background-color: ${t.vidro}; border: 1px solid ${t.borda}; border-radius: 28px; }
+.search-entry { background-color: ${t.cartao}; border: 1px solid ${t.borda}; border-radius: 14px;
+  color: ${t.texto}; }
+.search-entry:focus { border-color: ${cor}; }
+.app-well-app:focus .overview-icon, .app-well-app:selected .overview-icon { background-color: ${t.cartaoAtivo}; }
+
+/* ===== Relógio grande na área de trabalho ===== */
+.vidro-relogio { spacing: 0; font-family: ${fonte}; }
+.vidro-relogio-semana { color: rgba(255, 255, 255, 0.92); font-size: 20px; font-weight: 600;
+  letter-spacing: 6px; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+.vidro-relogio-hora { color: #f2f2f4; font-size: 150px; font-weight: 800; letter-spacing: -4px;
+  text-shadow: 0 6px 22px rgba(0, 0, 0, 0.55); }
+.vidro-relogio-data { color: rgba(255, 255, 255, 0.92); font-size: 22px; font-weight: 600;
+  letter-spacing: 1px; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+`;
+}

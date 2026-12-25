@@ -17,7 +17,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/luizfelipe-pacifico/gnome-se
 ```
 
 No final aparece uma janela para **reiniciar**. No primeiro login depois disso, a janela
-**Aparência** abre sozinha para você escolher: GNOME claro/escuro ou estilo Mac claro/escuro.
+**Aparência** abre sozinha para você escolher: GNOME, estilo Mac ou estilo Vidro, cada um claro ou escuro.
 Depois ela fica no menu do pé do GNOME (canto superior esquerdo) → **Aparência…**.
 Essa janela abre sozinha **uma única vez**: rodar o comando de novo para atualizar não a
 abre outra vez. Os papéis de parede (todos em 4K) vêm junto com o repositório: ficam em
@@ -110,7 +110,7 @@ de quem mantém o repositório. Cada usuário recebe só os apps e o visual. Det
 
 | App | Para quê |
 | --- | --- |
-| Aparência | No menu do pé do GNOME: GNOME ou estilo Mac, claro ou escuro (abaixo), e o widget de fotos |
+| Aparência | No menu do pé do GNOME: GNOME, estilo Mac ou estilo Vidro, claro ou escuro (abaixo), e o widget de fotos |
 | Monitor de Temperatura | Temperatura, ventoinha, CPU, RAM, bateria e troca do modo de energia. Funciona com Intel, AMD e ARM. |
 | Controle do zram | Arraste para escolher quanto da RAM vira memória comprimida |
 | Firewall | Como o do macOS: liga/desliga, bloquear todas as conexões de entrada, modo invisível e a lista do que pode receber conexões (no lugar do Gufw) |
@@ -122,7 +122,28 @@ de quem mantém o repositório. Cada usuário recebe só os apps e o visual. Det
 **Extensões**: Dash to Dock, Kiwi Menu e AppIndicator (versão certa para o seu GNOME,
 direto do extensions.gnome.org) e as minhas **Seleção limpa**: a captura de tela (Print Screen)
 abre sem a seleção anterior, é só arrastar para selecionar de novo; **Widget de fotos**; e
-**Widgets da área de trabalho**.
+**Widgets da área de trabalho**; e **Estilo Vidro** (liga sozinha com o estilo Vidro).
+
+## Estilo Vidro (pela janela Aparência)
+
+Vidro bem transparente por todo lado e uma **cor principal automática, tirada do papel de parede**
+(como no Windows): troque o papel de parede e a cor muda junto, na hora, inclusive nos apps abertos.
+Tudo sai dos padrões da central de controle: vidro escuro com borda fina, cartões mais claros por
+dentro, cantos bem redondos, bolinhas coloridas e controles deslizantes grossos.
+
+- **central de controle em cartões** (o menu da direita da barra): Wi-Fi, Bluetooth e Bateria;
+  a música que está tocando (Spotify ou qualquer player) com capa e botões; Modo escuro e Não
+  perturbe; Economia de energia; Tela e Som. São os controles do próprio GNOME por baixo
+- **relógio grande** no meio da área de trabalho: dia da semana, hora e data
+- barra de cima **transparente**, mesclada com o papel de parede; hora no canto direito e, no
+  meio, uma pílula com a música tocando (clique para pausar)
+- calendário, notificações, menus, avisos de volume, trocador de janelas e dock no mesmo vidro
+- ícones de apps no estilo do Windows 11 (Fluent) e pastas pintadas com a cor principal
+- os meus apps (Aparência, Monitor, Firewall, Controle do zram, Versões) ficam de vidro, com o
+  papel de parede desfocado atrás; os botões fechar/minimizar continuam à esquerda com as cores do Mac
+- textos em português ou inglês, conforme o idioma do sistema
+- papéis de parede para combinar: **Fórmula 1 papaya à noite** (laranja) e **Skyline GT-R azul na
+  chuva** (azul), em Configurações → Aparência
 
 ## Estilo Mac (pela janela Aparência)
 
@@ -150,7 +171,8 @@ os próprios botões.
 - relógio com dia da semana e sem canto ativo
 - o papel de parede nunca é trocado; os do setup ficam como opção em Configurações → Aparência:
   o do gnome-setup, Montanhas no pôr do sol, Balão nas montanhas, Ondas violeta, Curvas grafite,
-  Astronauta entre asteroides, Astronauta e o reflexo da Terra e as paletas verde, azul,
+  Astronauta entre asteroides, Astronauta e o reflexo da Terra, Fórmula 1 papaya à noite,
+  Skyline GT-R azul na chuva e as paletas verde, azul,
   laranja e vermelha (o do gnome-setup e as paletas verde e azul trocam sozinhos com o modo
   claro/escuro)
 - **Super+Espaço** abre a busca (Vicinae) com cara de Spotlight: só a barra até digitar, vidro,

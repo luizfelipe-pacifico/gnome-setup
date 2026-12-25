@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-# Seletor de aparência: estilo Apple (macOS) claro/escuro ou GNOME padrão
-# Uso: seletor-de-tema [--reaplicar | --atual | --partes | --tema apple-dark|apple-light|gnome-dark|gnome-light]
+# Seletor de aparência: estilo Apple (macOS), Vidro (cor do papel de parede) ou GNOME padrão,
+# cada um claro ou escuro
+# Uso: seletor-de-tema [--reaplicar | --atual | --partes | --tema apple-dark|apple-light|vidro-dark|
+#                      vidro-light|gnome-dark|gnome-light]
 import glob
 import hashlib
 import json
@@ -56,7 +58,22 @@ INTERVALOS = [(30, "30 segundos"), (60, "1 minuto"), (300, "5 minutos"), (900, "
 TAMANHOS = [(180, "Pequeno"), (260, "Médio"), (360, "Grande")]
 CANTOS = [("superior-esquerdo", "Em cima, à esquerda"), ("superior-direito", "Em cima, à direita"),
           ("inferior-esquerdo", "Embaixo, à esquerda"), ("inferior-direito", "Embaixo, à direita")]
-APPLE_EXTS = [EXT, LAMP_EXT]  # ligadas só no estilo Apple
+APPLE_EXTS = [EXT, LAMP_EXT]  # ligadas nos estilos Apple e Vidro
+# Estilo Vidro: a extensão faz a cor do papel de parede, a central em cartões e o relógio grande
+VIDRO_EXT = "estilo-vidro@gnome-setup"
+VIDRO_ICONS = "VidroApps"  # ícones de apps no estilo do Windows 11 (Fluent)
+VIDRO_ICONS_COR = "VidroApps-cor"  # pastas na cor principal, feito pela extensão no home
+VIDRO_APPS_CSS = os.path.join(GLib.get_user_config_dir(), "gnome-setup", "vidro-apps.css")
+VIDRO_BLOCO = ("/* estilo-vidro: início */", "/* estilo-vidro: fim */")
+# Nossos apps ganham o vidro de verdade: o Blur my Shell desfoca o fundo só atrás destas janelas
+NOSSOS_APPS = ["local.seletor.tema", "local.luizfelipe.MonitorTemp", "local.luizfelipe.Firewall",
+               "local.controle.zram", "local.luizfelipe.ProjetosGit"]
+# Cantos do vidro dos menus iguais aos da Central (Blur my Shell, componente "popup")
+VIDRO_POPUP = {"override-background": False, "quick-settings-corner-radius": 26,
+               "submenu-corner-radius": 20, "calendar-corner-radius": 24, "menu-corner-radius": 18,
+               "notification-corner-radius": 18, "osd-window-corner-radius": 22,
+               "osd-corner-radius": 24, "dialog-corner-radius": 24}
+ESTILO = {"atual": None}  # estilo sendo aplicado agora (apple, vidro ou gnome)
 BLUR_SCHEMA = "org.gnome.shell.extensions.blur-my-shell"
 SCRIPT = next(p for p in ["/usr/local/bin/apply-macos-look.sh",
                           os.path.expanduser("~/.local/bin/apply-macos-look.sh")]
@@ -75,7 +92,7 @@ EXT_DIRS = [os.path.expanduser("~/.local/share/gnome-shell/extensions"),
 
 
 def icon_dir(name):
-    return next((d for d in (os.path.expanduser(f"~/.local/share/icons/{name}"),
+    return next((d for d in (os.path.join(GLib.get_user_data_dir(), "icons", name),
                              f"/usr/local/share/icons/{name}", f"/usr/share/icons/{name}")
                  if os.path.isdir(d)), None)
 
@@ -85,8 +102,18 @@ def ext_dir(uuid):
 
 
 def icons_for(dark):
+    if ESTILO["atual"] == "vidro":
+        # Pastas na cor do papel de parede, se a extensão já fez; senão os ícones Fluent puros
+        return VIDRO_ICONS_COR if icon_dir(VIDRO_ICONS_COR) else VIDRO_ICONS
     # No escuro, "MacApps-dark" (lixeira escura); no claro, "MacApps" (lixeira clara)
     return f"{ICONS}-dark" if dark and icon_dir(f"{ICONS}-dark") else ICONS
+
+
+def icons_ok():
+    return icon_dir(VIDRO_ICONS if ESTILO["atual"] == "vidro" else ICONS)
+
+
+TODOS_ICONES = [ICONS, f"{ICONS}-dark", VIDRO_ICONS, VIDRO_ICONS_COR]
 
 
 _font_ok = False
@@ -118,7 +145,8 @@ APPLE_SETTINGS = [
     # Ponteiro, ícones e fonte
     ("org.gnome.desktop.interface", "cursor-theme", "s", lambda d: CURSOR,
      {"need": lambda: icon_dir(CURSOR)}),
-    ("org.gnome.desktop.interface", "icon-theme", "s", icons_for, {"need": lambda: icon_dir(ICONS)}),
+    ("org.gnome.desktop.interface", "icon-theme", "s", icons_for,
+     {"need": icons_ok, "possiveis": TODOS_ICONES}),
     ("org.gnome.desktop.interface", "font-name", "s", lambda d: f"{FONT} 11", {"need": font_installed}),
     ("org.gnome.desktop.interface", "document-font-name", "s", lambda d: f"{FONT} 11",
      {"need": font_installed}),
@@ -128,7 +156,8 @@ APPLE_SETTINGS = [
     ("org.gnome.desktop.interface", "clock-show-weekday", "b", lambda d: True, {}),
     ("org.gnome.desktop.interface", "clock-show-date", "b", lambda d: True, {}),
     ("org.gnome.desktop.interface", "enable-hot-corners", "b", lambda d: False, {}),
-    ("org.gnome.desktop.interface", "accent-color", "s", lambda d: "blue", {}),
+    # No Vidro quem escolhe a cor é a extensão (pelo papel de parede); ao sair, volta a de antes
+    ("org.gnome.desktop.interface", "accent-color", "s", lambda d: "blue", {"vidro": "pular"}),
     ("org.gnome.shell.extensions.kiwimenu", "macos-accelerators", "b", lambda d: True,
      {"ext": "kiwimenu@kemma"}),
     # O papel de parede nunca é trocado: o do setup fica só como opção em Configurações → Aparência
@@ -231,17 +260,30 @@ COMPONENTS = [
     ("fonte Inter", font_installed),
     ("efeito de minimizar", lambda: ext_dir(LAMP_EXT)),
 ]
+# Só o estilo Vidro precisa destes
+COMPONENTS_VIDRO = [
+    ("ícones do Vidro", lambda: icon_dir(VIDRO_ICONS)),
+    ("extensão do Vidro", lambda: ext_dir(VIDRO_EXT)),
+]
 
 
 def missing_components():
-    return [name for name, ok in COMPONENTS if not ok()]
+    lista = COMPONENTS + (COMPONENTS_VIDRO if ESTILO["atual"] == "vidro" else [])
+    return [name for name, ok in lista if not ok()]
 
+# "apple": botões coloridos à esquerda, ponteiro, fonte, dock e vidro do Mac (o Vidro também usa)
 THEMES = {
     "apple-dark": {"title": "Apple escuro", "dark": True, "apple": True},
     "apple-light": {"title": "Apple claro", "dark": False, "apple": True},
+    "vidro-dark": {"title": "Vidro escuro", "dark": True, "apple": True, "vidro": True},
+    "vidro-light": {"title": "Vidro claro", "dark": False, "apple": True, "vidro": True},
     "gnome-dark": {"title": "GNOME escuro", "dark": True, "apple": False},
     "gnome-light": {"title": "GNOME claro", "dark": False, "apple": False},
 }
+
+
+def estilo(t):
+    return "vidro" if t.get("vidro") else "apple" if t["apple"] else "gnome"
 
 GLASS_PARTS = [
     ("panel", "Barra superior", "view-continuous-symbolic"),
@@ -250,6 +292,28 @@ GLASS_PARTS = [
     ("appfolder", "Pastas de apps", "folder-symbolic"),
     ("lockscreen", "Tela de bloqueio", "system-lock-screen-symbolic"),
 ]
+
+
+VIDRO_CSS_MONITOR = []
+
+
+def carregar_vidro():
+    """No estilo Vidro o app fica de vidro: o CSS vem da extensão, com a cor do papel de parede,
+    e é recarregado sozinho quando a cor muda."""
+    provider = Gtk.CssProvider()
+    Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
+                                              Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+
+    def ler(*_):
+        if os.path.exists(VIDRO_APPS_CSS):
+            provider.load_from_path(VIDRO_APPS_CSS)
+        else:
+            provider.load_from_string("")
+
+    monitor = Gio.File.new_for_path(VIDRO_APPS_CSS).monitor_file(Gio.FileMonitorFlags.NONE, None)
+    monitor.connect("changed", ler)
+    VIDRO_CSS_MONITOR.append(monitor)  # guardado para o monitor não ser recolhido
+    ler()
 
 
 def run(*cmd):
@@ -358,6 +422,11 @@ def apply_settings(t):
         ident = f"{schema}{path or ''}:{key}"
         current = s.get_value(key)
         if t["apple"]:
+            if t.get("vidro") and extra.get("vidro") == "pular":
+                if ident not in originals:
+                    original = s.get_user_value(key) or s.props.settings_schema.get_key(key).get_default_value()
+                    originals[ident] = original.print_(False)
+                continue
             if ident not in originals:  # só na 1ª vez: é o valor do usuário
                 # Sem valor próprio, guarda o padrão do GNOME (não o do sistema, que pode já ser Apple)
                 original = s.get_user_value(key) or s.props.settings_schema.get_key(key).get_default_value()
@@ -365,8 +434,10 @@ def apply_settings(t):
             s.set_value(key, GLib.Variant(typ, value(t["dark"])))
         elif ident in originals:
             saved = originals.pop(ident)
-            # Só volta se ainda estiver como o Apple deixou (respeita o que o usuário mudou depois)
-            if any(current.equal(GLib.Variant(typ, value(d))) for d in (True, False)):
+            # Só volta se ainda estiver como o Apple/Vidro deixou (respeita o que o usuário mudou
+            # depois). A cor do Vidro muda com o papel de parede: essa volta sempre.
+            possiveis = extra.get("possiveis") or [value(d) for d in (True, False)]
+            if extra.get("vidro") == "pular" or any(current.equal(GLib.Variant(typ, v)) for v in possiveis):
                 s.set_value(key, GLib.Variant.parse(GLib.VariantType(typ), saved))
     os.makedirs(CONFIG_DIR, exist_ok=True)
     with open(ORIGINALS_FILE, "w") as f:
@@ -395,9 +466,56 @@ def extension_enabled(uuid):
     return uuid in settings("org.gnome.shell").get_strv("enabled-extensions")
 
 
-def set_extensions(on):
+def set_extensions(on, vidro=False):
     for uuid in APPLE_EXTS:
         set_extension(uuid, on)
+    set_extension(VIDRO_EXT, on and vidro)
+
+
+def set_vidro(on):
+    """Blur my Shell no jeito do Vidro (menus com os mesmos cantos, nossos apps com vidro) e,
+    ao sair do Vidro, tira a cor do papel de parede dos apps GTK."""
+    popup = settings(f"{BLUR_SCHEMA}.popup", ext=EXT)
+    apps = settings(f"{BLUR_SCHEMA}.applications", ext=EXT)
+    for s, valores in ((popup, VIDRO_POPUP),
+                       (apps, {"blur": True, "whitelist": NOSSOS_APPS, "enable-all": False,
+                               "opacity": 255, "dynamic-opacity": False})):
+        if not s:
+            continue
+        for key, val in valores.items():
+            if key not in s.props.settings_schema.list_keys():
+                continue
+            if on:
+                typ = s.props.settings_schema.get_key(key).get_value_type().dup_string()
+                s.set_value(key, GLib.Variant(typ, val))
+            else:
+                s.reset(key)
+    # Barra de cima: no Vidro some de vez (transparente, mesclada com o papel de parede, como na
+    # referência), então sem o desfoque dela; ao sair, volta o vidro da barra do estilo Apple
+    painel = settings(f"{BLUR_SCHEMA}.panel", ext=EXT)
+    if painel:
+        painel.set_boolean("blur", not on)
+    if apps and not on and "blur" in apps.props.settings_schema.list_keys():
+        apps.set_boolean("blur", False)  # janelas sem blur: economiza GPU (como no estilo Apple)
+    if not on:
+        for path, _css in USER_CSS:
+            tirar_bloco(path, VIDRO_BLOCO)
+        try:
+            os.remove(VIDRO_APPS_CSS)
+        except OSError:
+            pass
+
+
+def tirar_bloco(path, marcas):
+    try:
+        with open(path) as f:
+            text = f.read()
+    except OSError:
+        return
+    novo = re.sub(rf"\n*{re.escape(marcas[0])}.*?{re.escape(marcas[1])}\n*", "\n", text, flags=re.S).strip("\n")
+    if novo != text.strip("\n"):
+        with open(path, "w") as f:
+            f.write(novo + "\n" if novo else "")
 
 
 def set_vicinae(on):
@@ -453,19 +571,22 @@ def script_status():
 def apply_theme(t):
     # Modo claro/escuro sempre; no estilo Apple também botões, ponteiro, ícones, fonte,
     # dock, barra, atalho de busca e extensões (o GNOME desfaz tudo); o papel de parede não muda
+    ESTILO["atual"] = estilo(t)
     settings("org.gnome.desktop.interface").set_string(
         "color-scheme", "prefer-dark" if t["dark"] else "default")
     apply_settings(t)
     set_user_css(t["apple"])
     set_vicinae(t["apple"])
-    set_extensions(t["apple"])
+    set_vidro(bool(t.get("vidro")))
+    set_extensions(t["apple"], bool(t.get("vidro")))
     Gio.Settings.sync()
 
 
 def current_theme():
     dark = settings("org.gnome.desktop.interface").get_string("color-scheme") == "prefer-dark"
     apple = settings("org.gnome.desktop.wm.preferences").get_string("button-layout") == APPLE_BUTTONS
-    return f"{'apple' if apple else 'gnome'}-{'dark' if dark else 'light'}"
+    nome = ("vidro" if extension_enabled(VIDRO_EXT) else "apple") if apple else "gnome"
+    return f"{nome}-{'dark' if dark else 'light'}"
 
 
 def rounded_rect(cr, x, y, w, h, r):
@@ -477,9 +598,108 @@ def rounded_rect(cr, x, y, w, h, r):
     cr.close_path()
 
 
+def draw_vidro(cr, w, h, dark):
+    """Miniatura do Vidro: papel de parede escuro com rastros laranja, relógio grande no meio,
+    central de controle de vidro à direita e dock embaixo."""
+    cor = (1.0, 0.48, 0.10)
+    top, bottom = ((0.06, 0.08, 0.16), (0.02, 0.02, 0.05)) if dark else ((0.30, 0.36, 0.52), (0.12, 0.13, 0.20))
+    steps = 24
+    for i in range(steps):
+        k = i / (steps - 1)
+        cr.set_source_rgb(*(a + (b - a) * k for a, b in zip(top, bottom)))
+        cr.rectangle(0, h * i / steps, w, h / steps + 1)
+        cr.fill()
+    cr.set_line_cap(1)
+    for i, (y0, larg, alfa) in enumerate([(0.62, 5, 0.9), (0.70, 3, 0.6), (0.55, 2, 0.45)]):
+        cr.set_source_rgba(*cor, alfa)
+        cr.set_line_width(larg)
+        cr.move_to(w * 0.15, h * (y0 + 0.25))
+        cr.curve_to(w * 0.45, h * (y0 + 0.05), w * 0.75, h * (y0 - 0.15), w * 1.05, h * (y0 - 0.32))
+        cr.stroke()
+    fg = (1, 1, 1)
+    surf = (0.13, 0.13, 0.15) if dark else (0.96, 0.96, 0.98)
+    txt = (1, 1, 1) if dark else (0.1, 0.1, 0.12)
+    # Barra fina escura com a hora no canto
+    cr.set_source_rgba(0, 0, 0, 0.35)
+    cr.rectangle(0, 0, w, 9)
+    cr.fill()
+    cr.set_source_rgba(*fg, 0.8)
+    rounded_rect(cr, w - 26, 3, 20, 3, 1.5)
+    cr.fill()
+    # Relógio grande
+    cr.select_font_face("Inter", 0, 1)
+    cr.set_font_size(30)
+    texto = "11:17"
+    ext = cr.text_extents(texto)
+    cr.set_source_rgba(*fg, 0.95)
+    cr.move_to(w * 0.38 - ext.width / 2 - ext.x_bearing, 50)
+    cr.show_text(texto)
+    cr.set_source_rgba(*fg, 0.8)
+    rounded_rect(cr, w * 0.38 - 16, 16, 32, 3, 1.5)
+    cr.fill()
+    rounded_rect(cr, w * 0.38 - 20, 56, 40, 3, 1.5)
+    cr.fill()
+    # Central de controle de vidro
+    px, py, pw, ph = w - 78, 13, 72, 78
+    cr.set_source_rgba(*surf, 0.62)
+    rounded_rect(cr, px, py, pw, ph, 9)
+    cr.fill()
+    cr.set_source_rgba(1, 1, 1, 0.18)
+    cr.set_line_width(1)
+    rounded_rect(cr, px + 0.5, py + 0.5, pw - 1, ph - 1, 9)
+    cr.stroke()
+    card = (1, 1, 1, 0.10) if dark else (1, 1, 1, 0.6)
+    cr.set_source_rgba(*card)
+    rounded_rect(cr, px + 4, py + 4, 31, 30, 5)
+    cr.fill()
+    rounded_rect(cr, px + 37, py + 4, 31, 14, 5)
+    cr.fill()
+    rounded_rect(cr, px + 37, py + 20, 14, 14, 4)
+    cr.fill()
+    rounded_rect(cr, px + 54, py + 20, 14, 14, 4)
+    cr.fill()
+    for i, c in enumerate([cor, cor, (0.19, 0.77, 0.32)]):
+        cr.set_source_rgb(*c)
+        cr.arc(px + 10, py + 10 + i * 9, 3, 0, 2 * math.pi)
+        cr.fill()
+    cr.set_source_rgb(0.88, 0.14, 0.17)
+    rounded_rect(cr, px + 40, py + 7, 8, 8, 2)
+    cr.fill()
+    for k in range(3):
+        cr.set_source_rgba(*card)
+        rounded_rect(cr, px + 4, py + 37 + k * 13, 64, 11, 4)
+        cr.fill()
+        if k:
+            cr.set_source_rgba(*txt, 0.15)
+            rounded_rect(cr, px + 9, py + 42 + k * 13, 54, 3, 1.5)
+            cr.fill()
+            cr.set_source_rgb(*cor)
+            rounded_rect(cr, px + 9, py + 42 + k * 13, 34 if k == 1 else 50, 3, 1.5)
+            cr.fill()
+    # Dock de vidro com os ícones coloridos
+    dw, dh = w * 0.5, 16
+    dx, dy = (w - dw) / 2, h - dh - 5
+    cr.set_source_rgba(*surf, 0.55)
+    rounded_rect(cr, dx, dy, dw, dh, 6)
+    cr.fill()
+    icons = [(0.15, 0.45, 0.95), (0.98, 0.78, 0.25), (0.15, 0.62, 0.85), (0.9, 0.2, 0.2),
+             (0.25, 0.75, 0.45), (0.6, 0.4, 0.95)]
+    size = 9
+    gap = (dw - len(icons) * size) / (len(icons) + 1)
+    for i, color in enumerate(icons):
+        cr.set_source_rgb(*color)
+        rounded_rect(cr, dx + gap + i * (size + gap), dy + 3.5, size, size, 2.5)
+        cr.fill()
+
+
 def draw_preview(_area, cr, w, h, t):
     """Miniatura da área de trabalho: fundo, barra, janela e dock."""
     dark, apple = t["dark"], t["apple"]
+    if t.get("vidro"):
+        rounded_rect(cr, 0, 0, w, h, 12)
+        cr.clip()
+        draw_vidro(cr, w, h, dark)
+        return
     rounded_rect(cr, 0, 0, w, h, 12)
     cr.clip()
 
@@ -576,6 +796,8 @@ class App(Adw.Application):
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
+        ESTILO["atual"] = current_theme().split("-")[0]
+        carregar_vidro()
         win = Adw.ApplicationWindow(application=app, title="Aparência",
                                     default_width=560, default_height=680)
         self.toast = Adw.ToastOverlay()
@@ -738,6 +960,8 @@ class App(Adw.Application):
         t = THEMES[key]
         apply_theme(t)
         msg = f"{t['title']} aplicado"
+        if t.get("vidro") and not extension_loaded(VIDRO_EXT):
+            msg += ". Saia e entre de novo na sessão para o Vidro aparecer"
         if t["apple"] and missing_components():
             msg += ". Instale os componentes abaixo"
         self.toast.add_toast(Adw.Toast(title=msg))
@@ -750,7 +974,7 @@ class App(Adw.Application):
         t = THEMES[current_theme()]
         parts = ",".join(p for p, row in self.part_rows if row.get_active())
         proc = subprocess.Popen(["pkexec", SYSTEM_HELPER, "dark" if t["dark"] else "light",
-                                 "apple" if t["apple"] else "gnome", parts])
+                                 estilo(t), parts])
         GLib.child_watch_add(GLib.PRIORITY_DEFAULT, proc.pid, self.on_all_users_done)
 
     def on_all_users_done(self, _pid, status):

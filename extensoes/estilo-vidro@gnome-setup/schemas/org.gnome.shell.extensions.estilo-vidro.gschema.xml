@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.estilo-vidro" path="/org/gnome/shell/extensions/estilo-vidro/">
+    <key name="cor" type="s">
+      <default>'#3584e4'</default>
+      <summary>Cor principal atual (tirada do papel de parede)</summary>
+    </key>
+    <key name="cor-origem" type="s">
+      <default>''</default>
+      <summary>Papel de parede (endereço e data) de onde a cor saiu, para não recalcular à toa</summary>
+    </key>
+    <key name="cor-manual" type="s">
+      <default>''</default>
+      <summary>Cor escolhida à mão; vazio = automática pelo papel de parede</summary>
+    </key>
+    <key name="relogio" type="b">
+      <default>true</default>
+      <summary>Relógio grande no meio da área de trabalho</summary>
+    </key>
+  </schema>
+</schemalist>

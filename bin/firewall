@@ -12,6 +12,29 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
+# Estilo Vidro (app Aparência): a extensão grava um CSS com a cor do papel de parede; com ele o app
+# fica translúcido e o Blur my Shell desfoca o fundo atrás. Sem o arquivo, nada muda.
+VIDRO_CSS = os.path.join(GLib.get_user_config_dir(), "gnome-setup", "vidro-apps.css")
+_vidro = []
+
+
+def carregar_vidro():
+    if _vidro:
+        return
+    from gi.repository import Gdk, Gio
+    provider = Gtk.CssProvider()
+    Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
+                                              Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+
+    def ler(*_):
+        provider.load_from_string(open(VIDRO_CSS).read() if os.path.exists(VIDRO_CSS) else "")
+
+    monitor = Gio.File.new_for_path(VIDRO_CSS).monitor_file(Gio.FileMonitorFlags.NONE, None)
+    monitor.connect("changed", ler)  # a cor muda junto com o papel de parede, com o app aberto
+    _vidro.append(monitor)
+    ler()
+
+
 HELPER = next((p for p in ["/usr/local/bin/firewall-aplicar",
                            os.path.join(os.path.dirname(os.path.realpath(__file__)), "firewall-aplicar")]
                if os.path.exists(p)), "firewall-aplicar")
@@ -275,7 +298,7 @@ class Janela(Adw.ApplicationWindow):
 class App(Adw.Application):
     def __init__(self):
         super().__init__(application_id="local.luizfelipe.Firewall")
-        self.connect("activate", lambda app: (Gtk.Window.set_default_icon_name("firewall"),
+        self.connect("activate", lambda app: (carregar_vidro(), Gtk.Window.set_default_icon_name("firewall"),
                                               Janela(app).present()))
 
 

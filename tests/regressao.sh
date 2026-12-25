@@ -169,13 +169,42 @@ checa "nenhum navegador instalado" bash -c '
     <(grep -hvE "^[[:space:]]*#" setup.sh bin/instalar-seletor-de-tema bin/apply-macos-look.sh |
       grep -E "pacman -S|yay -S|^[[:space:]]+[a-z0-9-]+( |$)|GNOME_APPS|SISTEMA|PKGS|DRV")'
 # Nada com o caminho da minha pasta pessoal, usuário ou contas
-checa "sem /home/<usuário> fixo" bash -c '! grep -rnE "/home/[a-z]" "${@}" --exclude-dir=pessoal' _ \
+checa "sem /home/<usuário> fixo" bash -c '! grep -rnE "/home/[a-z]" "${@}" --exclude-dir=pessoal --exclude-dir=__pycache__' _ \
   setup.sh instalar.sh estilo.sh bin gnome applications sistema extensoes
 checa "sem dados pessoais (e-mail, tokens, chaves)" bash -c '
   ! grep -rniE "[a-z0-9._-]+@(gmail|cnpjotas|hotmail|outlook)\.|ghp_[A-Za-z0-9]|BEGIN [A-Z ]*PRIVATE KEY|authorized_keys|git config --global" \
     setup.sh instalar.sh estilo.sh bin gnome applications sistema extensoes'
 checa "pessoal/ não é instalado" bash -c '! grep -nE "pessoal/" setup.sh instalar.sh estilo.sh bin/*'
 checa "configurações sem papel de parede de /home" bash -c '! grep -nE "file:///home" gnome/configuracoes.ini'
+
+echo "== Estilo Vidro"
+V=extensoes/estilo-vidro@gnome-setup
+if command -v node >/dev/null; then
+  for f in "$V"/*.js; do
+    checa "sintaxe de $f" bash -c 'node --check --input-type=module < "$1" 2>/dev/null ||
+      { cp "$1" "$2/x.mjs" && node --check "$2/x.mjs"; }' _ "$f" "$(mktemp -d)"
+  done
+fi
+checa "schema do Vidro compila" glib-compile-schemas --strict --dry-run "$V/schemas"
+checa "Aparência tem Vidro claro e escuro" bash -c '
+  grep -q "\"vidro-dark\":" bin/seletor-de-tema && grep -q "\"vidro-light\":" bin/seletor-de-tema'
+checa "aparencia-aplicar-todos aceita vidro" grep -q 'apple|vidro|gnome)' bin/aparencia-aplicar-todos
+for app in seletor-de-tema monitor-temp firewall controle-zram projetos-git; do
+  checa "$app fica de vidro no estilo Vidro" grep -q "carregar_vidro()" "bin/$app"
+done
+# 2026-12-24: ao sair da sessão o relógio grande se reposicionava com a barra já destruída e
+# escrevia o mesmo erro sem parar (encheu 6 GB de log no teste)
+checa "relógio grande não usa a barra ao se posicionar" bash -c '
+  sed -n "/_posicionar() {/,/^    }/p" "$1/mesa.js" | grep -q "this._fim" &&
+  ! sed -n "/_posicionar() {/,/^    }/p" "$1/mesa.js" | grep -q "Main.panel"' _ "$V"
+# 2026-12-24: os links do Fluent (org.gnome.Nautilus -> file-manager) só valem na mesma pasta;
+# copiados com -L sumiam e o dock ficava com os ícones do GNOME
+checa "ícones do Vidro mantêm os links do Fluent" bash -c '
+  sed -n "/^VIDRO=/,/^fi$/p" bin/apply-macos-look.sh | grep -q "cp -P -n" &&
+  ! sed -n "/^VIDRO=/,/^fi$/p" bin/apply-macos-look.sh | grep -q "cp -L"'
+# 2026-12-24: no Vidro a barra de cima é transparente, mesclada com o papel de parede
+checa "barra de cima transparente no Vidro" grep -q "#panel.vidro-barra { background-color: transparent" "$V/tema.js"
+checa "cor automática tira cinzas e pretos" grep -q "if (s < 0.3 || v < 0.25)" "$V/cor.js"
 
 echo "== Arquivos que o setup copia existem"
 for f in $(grep -hoE '\$(REPO_DIR|E)/[A-Za-z0-9_./{},-]+' setup.sh bin/aparencia-todos-usuarios | sort -u); do

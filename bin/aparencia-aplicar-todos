@@ -71,5 +71,12 @@ F=/etc/dconf/db/local.d/00-aparencia
 mkdir -p /etc/dconf/db/gdm.d
 printf 'user-db:user\nsystem-db:gdm\nfile-db:/usr/share/gdm/greeter-dconf-defaults\n' > /etc/dconf/profile/gdm
 sed -n '/^\[org\/gnome\/desktop\/interface\]/,/^$/p' "$F" > /etc/dconf/db/gdm.d/90-aparencia
+# Sem a logo da distribuição embaixo e com a mesma cor de destaque de quem rodou o comando
+cor=$(sudo -u "${SUDO_USER:-root}" gsettings get org.gnome.desktop.interface accent-color 2>/dev/null || true)
+{
+  echo "[org/gnome/login-screen]"
+  echo "logo=''"
+  [ -n "$cor" ] && { echo; echo "[org/gnome/desktop/interface]"; echo "accent-color=$cor"; }
+} > /etc/dconf/db/gdm.d/91-login
 
 dconf update

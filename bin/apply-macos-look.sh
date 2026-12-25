@@ -322,23 +322,21 @@ EOF
   sudo gtk-update-icon-cache -qf "$MAC-dark" || true
   rm -rf "$TMP"
 fi
-# Estilo Vidro (DMN): tema "VidroApps" com os ícones Mac de acabamento de vidro e, onde não há Mac, os Fluent
+# Estilo Vidro (DMN): tema "VidroApps" com os ícones dos apps nativos (Mac/nossos) com acabamento de vidro
 # (~6 MB, só os apps; símbolos e barra continuam os do GNOME). As pastas ficam em "modelo-pastas":
 # a extensão estilo-vidro pinta uma cópia delas na cor do papel de parede (tema VidroApps-cor no home).
 # Para mudar a escolha, edite abaixo e aumente VIDRO_VERSAO.
 VIDRO=/usr/local/share/icons/VidroApps
-VIDRO_VERSAO=3
+VIDRO_VERSAO=4
 if [ "$(cat "$VIDRO/.versao" 2>/dev/null)" != "$VIDRO_VERSAO" ]; then
   TMP=$(mktemp -d)
   curl -fsSL https://github.com/vinceliuice/Fluent-icon-theme/archive/refs/heads/master.tar.gz |
     tar xz -C "$TMP" --strip-components=1
   OUT="$TMP/VidroApps"
   mkdir -p "$OUT/apps/scalable" "$OUT/places/scalable" "$OUT/modelo-pastas"
-  # Desenhos de verdade + os links do Fluent (outros nomes do mesmo app, ex.: org.gnome.Nautilus ->
-  # file-manager), que só funcionam na mesma pasta: ficam como links, sem gastar espaço
-  cp "$TMP"/src/scalable/apps/*.svg "$OUT/apps/scalable/"
-  cp -P -n "$TMP"/links/scalable/apps/*.svg "$OUT/apps/scalable/"
-  find "$OUT/apps/scalable" -xtype l -delete   # links sem destino
+  # Do Fluent ficam só as pastas: os ícones de apps dele trocavam também os de apps de terceiros
+  # (Spotify, Zed...) e descaracterizavam a marca. Apps externos ficam sempre com o ícone original,
+  # e assim qualquer app instalado depois já entra no padrão sem precisar de mapa.
   # Pastas: nome do Fluent -> nomes que o GNOME pede
   while read -r src nomes; do
     [ -f "$TMP/src/scalable/places/$src.svg" ] || continue
@@ -359,8 +357,8 @@ default-folder-recent folder-recent
 default-user-desktop user-desktop
 default-user-home user-home
 EOF
-  # Mistura do DMN: os ícones Mac (sólidos, nítidos) por cima dos Fluent, que ficam só para quem
-  # não tem Mac. Apaga antes de copiar: o arquivo pode ser um link do Fluent e o cp escreveria no destino
+  # Apps nativos do GNOME e os nossos: os ícones Mac/nossos (sólidos, simples) com acabamento de vidro.
+  # Nativo que não estiver na lista usa o ícone do próprio GNOME, que já é simples
   for f in "$MAC"/apps/scalable/*.svg; do
     rm -f "$OUT/apps/scalable/$(basename "$f")"
     install -m 644 "$f" "$OUT/apps/scalable/"
@@ -420,11 +418,14 @@ SVG
   done
   # Acabamento de vidro (brilho em cima, borda clara fina) em todos os ícones de apps
   ACABAMENTO=$(command -v acabamento-vidro || echo "$(dirname "$0")/acabamento-vidro")
-  find "$OUT/apps/scalable" -maxdepth 1 -type f -name '*.svg' -print0 | xargs -0 python3 -I "$ACABAMENTO"
+  # Firefox é app externo: fica com o logo de verdade, sem o vidro
+  EXTERNOS='^(firefox|org\.mozilla\.firefox)'
+  find "$OUT/apps/scalable" -maxdepth 1 -type f -name '*.svg' -printf '%f\n' | grep -vE "$EXTERNOS" |
+    sed "s|^|$OUT/apps/scalable/|" | tr '\n' '\0' | xargs -0 python3 -I "$ACABAMENTO"
   cat > "$OUT/index.theme" <<'EOF'
 [Icon Theme]
 Name=VidroApps
-Comment=Ícones do DMN: Mac com acabamento de vidro, Fluent onde não há Mac; o resto vem do Adwaita
+Comment=Ícones do DMN: apps nativos com acabamento de vidro; apps externos com o ícone original
 Inherits=Adwaita,hicolor
 Directories=apps/scalable,places/scalable
 

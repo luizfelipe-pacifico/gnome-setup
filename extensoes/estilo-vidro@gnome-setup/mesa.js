@@ -122,6 +122,9 @@ class PilulaMusica {
     }
 }
 
+// Ícones de bandeja que não aparecem na barra, mesmo com o app ligado (o app segue funcionando)
+const BANDEJA_ESCONDIDA = ['vicinae', 'jamesdsp'];
+
 export class Barra {
     constructor() {
         // Hora vai para o canto direito, depois dos ícones de status
@@ -139,6 +142,32 @@ export class Barra {
         this._pilula.actor.connectObject('notify::width', () => this._centralizar(), this);
         Main.layoutManager.connectObject('monitors-changed', () => this._centralizar(), this);
         this._centralizar();
+
+        this._escondidos = new Set();
+        Main.panel._rightBox.connectObject('child-added', () => this._esconderBandeja(), this);
+        this._esconderBandeja();
+    }
+
+    // O id chega um pouco depois do ícone (o AppIndicator lê pelo D-Bus): confere de novo logo
+    // depois, e se o app tentar mostrar o ícone de novo, esconde outra vez
+    _esconderBandeja() {
+        const conferir = () => {
+            for (const botao of Object.values(Main.panel.statusArea)) {
+                const id = `${botao?._indicator?.id ?? ''}`.toLowerCase();
+                if (!id || !BANDEJA_ESCONDIDA.some(n => id.includes(n)) || this._escondidos.has(botao))
+                    continue;
+                this._escondidos.add(botao);
+                botao.container.hide();
+                botao.container.connectObject('notify::visible', c => c.visible && c.hide(),
+                    'destroy', () => this._escondidos.delete(botao), this);
+            }
+        };
+        conferir();
+        this._espera ??= GLib.timeout_add(GLib.PRIORITY_LOW, 1500, () => {
+            this._espera = null;
+            conferir();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _centralizar() {
@@ -150,6 +179,14 @@ export class Barra {
     }
 
     destroy() {
+        if (this._espera)
+            GLib.source_remove(this._espera);
+        Main.panel._rightBox.disconnectObject(this);
+        for (const botao of this._escondidos) {
+            botao.container.disconnectObject(this);
+            botao.container.show();
+        }
+        this._escondidos.clear();
         Main.layoutManager.disconnectObject(this);
         this._pilula.actor.disconnectObject(this);
         Main.layoutManager.removeChrome(this._pilula.actor);

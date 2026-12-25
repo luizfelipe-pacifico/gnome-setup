@@ -197,11 +197,11 @@ done
 checa "relógio grande não usa a barra ao se posicionar" bash -c '
   sed -n "/_posicionar() {/,/^    }/p" "$1/mesa.js" | grep -q "this._fim" &&
   ! sed -n "/_posicionar() {/,/^    }/p" "$1/mesa.js" | grep -q "Main.panel"' _ "$V"
-# 2026-12-24: os links do Fluent (org.gnome.Nautilus -> file-manager) só valem na mesma pasta;
-# copiados com -L sumiam e o dock ficava com os ícones do GNOME
-checa "ícones do Vidro mantêm os links do Fluent" bash -c '
-  sed -n "/^VIDRO=/,/^fi$/p" bin/apply-macos-look.sh | grep -q "cp -P -n" &&
-  ! sed -n "/^VIDRO=/,/^fi$/p" bin/apply-macos-look.sh | grep -q "cp -L"'
+# 2026-12-24: no DMN só apps nativos e os nossos ganham ícone do tema (com vidro); apps externos
+# ficam com o ícone original, para um app instalado depois já sair no padrão sem descaracterizar
+checa "DMN não troca ícones de apps externos" bash -c '
+  B=$(sed -n "/^VIDRO=/,/^fi$/p" bin/apply-macos-look.sh)
+  ! grep -q "scalable/apps/\*.svg \"\$OUT/apps" <<<"$B" && grep -q "EXTERNOS=.\^(firefox" <<<"$B"'
 # 2026-12-24: no Vidro a barra de cima é transparente, mesclada com o papel de parede
 checa "barra de cima transparente no Vidro" grep -q "#panel.vidro-barra { background-color: transparent" "$V/tema.js"
 checa "cor automática tira cinzas e pretos" grep -q "if (s < 0.3 || v < 0.25)" "$V/cor.js"

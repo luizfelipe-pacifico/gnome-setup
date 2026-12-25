@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Põe um papel de parede na tela de login (GDM).
+# O fundo do GDM fica dentro do gnome-shell-theme.gresource: este script copia a imagem para
+# /usr/local/share/gnome-setup, acrescenta a regra #lockDialogGroup nos CSS do tema e recompila.
+# Um gancho do pacman (fundo-login.hook) roda "fundo-login --reaplicar" depois de cada
+# atualização do gnome-shell, que traz o gresource original de volta.
+#
+# Uso: fundo-login [imagem]     sem imagem: o papel de parede escuro atual (o do DMN, à noite)
+#      fundo-login --reaplicar  usa a imagem já guardada (o gancho do pacman chama assim)
+#      fundo-login --remover    volta a tela de login ao padrão do GNOME
+set -euo pipefail
+
+RES=/usr/share/gnome-shell/gnome-shell-theme.gresource
+DIR=/usr/local/share/gnome-setup
+FUNDO=$DIR/fundo-login.jpg
+ORIGINAL=$DIR/gnome-shell-theme.gresource.original
+MARCA="/* gnome-setup: fundo-login */"
+
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+
+case "${1:-}" in
+  --remover)
+    [ -f "$ORIGINAL" ] && install -m 644 "$ORIGINAL" "$RES"
+    rm -f "$FUNDO" "$ORIGINAL"
+    echo "Tela de login de volta ao padrão. Vale na próxima vez que ela aparecer."
+    exit 0 ;;
+  --reaplicar)
+    [ -f "$FUNDO" ] || exit 0 ;;
+  "")
+    usuario=${SUDO_USER:-$(logname 2>/dev/null || true)}
+    uri=$(sudo -u "$usuario" gsettings get org.gnome.desktop.background picture-uri-dark 2>/dev/null | tr -d "'")
+    img=${uri#file://}
+    [ -f "$img" ] || { echo "Não achei o papel de parede atual ($uri). Passe a imagem: fundo-login arquivo.jpg"; exit 1; }
+    install -Dm 644 "$img" "$FUNDO" ;;
+  *)
+    [ -f "$1" ] || { echo "Imagem não encontrada: $1"; exit 1; }
+    install -Dm 644 "$1" "$FUNDO" ;;
+esac
+
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+
+# Parte sempre do gresource original do gnome-shell (nunca de um já modificado)
+if python3 - "$RES" "$MARCA" <<'EOF'
+import sys
+from gi.repository import Gio
+r = Gio.Resource.load(sys.argv[1])
+css = r.lookup_data('/org/gnome/shell/theme/gnome-shell-dark.css', 0).get_data().decode()
+sys.exit(0 if sys.argv[2] in css else 1)
+EOF
+then
+  [ -f "$ORIGINAL" ] || { echo "O gresource já está modificado e não achei a cópia original."; exit 1; }
+  base=$ORIGINAL
+else
+  install -Dm 644 "$RES" "$ORIGINAL"   # cópia nova a cada versão do gnome-shell
+  base=$RES
+fi
+
+python3 - "$base" "$tmp" "$MARCA" "$FUNDO" <<'EOF'
+import os, sys
+from gi.repository import Gio
+base, tmp, marca, fundo = sys.argv[1:]
+r = Gio.Resource.load(base)
+prefixo = '/org/gnome/shell/theme/'
+arquivos = []
+def percorre(p):
+    for c in r.enumerate_children(p, 0):
+        if c.endswith('/'):
+            percorre(p + c)
+        else:
+            arquivos.append(p + c)
+percorre(prefixo)
+regra = f'''
+{marca}
+#lockDialogGroup {{
+  background: #222226 url("file://{fundo}");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}}
+'''
+xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<gresources>', f'  <gresource prefix="{prefixo[:-1]}">']
+for caminho in arquivos:
+    rel = caminho[len(prefixo):]
+    dados = r.lookup_data(caminho, 0).get_data()
+    if rel in ('gnome-shell-dark.css', 'gnome-shell-light.css'):
+        dados = dados + regra.encode()
+    destino = os.path.join(tmp, rel)
+    os.makedirs(os.path.dirname(destino), exist_ok=True)
+    open(destino, 'wb').write(dados)
+    xml.append(f'    <file>{rel}</file>')
+xml += ['  </gresource>', '</gresources>']
+open(os.path.join(tmp, 'tema.gresource.xml'), 'w').write('\n'.join(xml) + '\n')
+EOF
+
+glib-compile-resources --sourcedir="$tmp" --target="$tmp/novo.gresource" "$tmp/tema.gresource.xml"
+# Conferência antes de trocar: um gresource quebrado impede o GNOME de abrir
+python3 - "$base" "$tmp/novo.gresource" "$MARCA" <<'EOF'
+import sys
+from gi.repository import Gio
+def lista(f):
+    r = Gio.Resource.load(f); out = set()
+    def p(d):
+        for c in r.enumerate_children(d, 0):
+            p(d + c) if c.endswith('/') else out.add(d + c)
+    p('/org/gnome/shell/theme/'); return r, out
+_, a = lista(sys.argv[1]); r, b = lista(sys.argv[2])
+assert a == b, 'lista de arquivos diferente'
+for t in ('dark', 'light'):
+    assert sys.argv[3] in r.lookup_data(f'/org/gnome/shell/theme/gnome-shell-{t}.css', 0).get_data().decode()
+EOF
+[ "${FUNDO_LOGIN_TESTE:-}" ] && { cp "$tmp/novo.gresource" "$FUNDO_LOGIN_TESTE"; echo "teste ok"; exit 0; }
+install -m 644 "$tmp/novo.gresource" "$RES"
+echo "Tela de login com o papel de parede $(basename "$FUNDO"). Aparece na próxima vez que ela abrir (sair da sessão ou reiniciar)."

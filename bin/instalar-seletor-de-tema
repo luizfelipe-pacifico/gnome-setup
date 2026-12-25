@@ -47,6 +47,11 @@ sudo rm -f /usr/share/applications/seletor-de-tema.desktop /usr/local/share/appl
 rm -f "$HOME/.local/share/applications/seletor-de-tema.desktop" \
       "$HOME/.local/share/icons/hicolor/scalable/apps/seletor-de-tema.svg"
 
+# Papel de parede da tela de login: só muda quando a pessoa roda "fundo-login";
+# o gancho do pacman reaplica depois de cada atualização do gnome-shell
+sudo install -m 755 bin/fundo-login /usr/local/bin/
+sudo install -Dm 644 sistema/etc/pacman.d/hooks/fundo-login.hook /etc/pacman.d/hooks/fundo-login.hook
+
 echo "==> App Firewall (estilo macOS), no lugar do Gufw"
 sudo install -m 755 bin/firewall bin/firewall-aplicar /usr/local/bin/
 sudo install -Dm 644 icons/firewall.svg /usr/local/share/icons/hicolor/scalable/apps/firewall.svg

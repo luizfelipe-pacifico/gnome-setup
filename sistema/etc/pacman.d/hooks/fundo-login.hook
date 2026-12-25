@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = gnome-shell
+
+[Action]
+Description = Reaplicando o papel de parede da tela de login...
+When = PostTransaction
+Exec = /usr/local/bin/fundo-login --reaplicar

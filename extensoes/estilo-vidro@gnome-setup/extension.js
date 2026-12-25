@@ -10,6 +10,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {CorAutomatica} from './cor.js';
 import {CentralDeControle} from './central.js';
 import {Barra, RelogioGrande} from './mesa.js';
+import {MenusDaBarra} from './menus.js';
 import {css} from './tema.js';
 
 const CACHE = `${GLib.get_user_cache_dir()}/estilo-vidro`;
@@ -25,6 +26,7 @@ export default class EstiloVidro extends Extension {
 
         this._central = new CentralDeControle();
         this._barra = new Barra();
+        this._menus = new MenusDaBarra();
         this._settings.connectObject('changed::relogio', () => this._syncRelogio(), this);
         this._syncRelogio();
     }
@@ -32,11 +34,12 @@ export default class EstiloVidro extends Extension {
     disable() {
         this._settings.disconnectObject(this);
         this._relogio?.destroy();
+        this._menus?.destroy();
         this._barra?.destroy();
         this._central?.destroy();
         this._cor?.destroy();
         this._removerTema();
-        this._relogio = this._barra = this._central = this._cor = this._settings = null;
+        this._relogio = this._menus = this._barra = this._central = this._cor = this._settings = null;
     }
 
     _syncRelogio() {

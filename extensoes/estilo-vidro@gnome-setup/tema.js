@@ -47,17 +47,26 @@ export function css(cor, escuro) {
 #panel.vidro-barra .clock { font-feature-settings: "tnum"; }
 #panel.vidro-barra .panel-status-indicators-box { spacing: 10px; }
 
+/* Menus do Mac à esquerda (nome do app em negrito, depois Arquivo, Editar...) */
+#panel.vidro-barra .vidro-menu { -natural-hpadding: 9px; -minimum-hpadding: 5px; }
+.vidro-menu-rotulo { font-size: 13px; font-weight: 500; }
+.vidro-menu-app { font-weight: 800; }
+.vidro-menu-lista { min-width: 230px; }
+.vidro-menu-lista .popup-menu-item { padding: 5px 12px; font-size: 13px; }
+.vidro-menu-atalho { color: ${t.texto3}; font-size: 12px; padding-left: 24px; }
+.vidro-menu-lista .popup-menu-item:hover .vidro-menu-atalho { color: ${t.texto2}; }
+
 /* Pílula da música pendurada no topo, no meio: capa, título e artista e a onda na cor principal */
-.vidro-pilula { background-color: ${t.vidroForte}; border-radius: 14px; padding: 5px 16px 5px 5px;
-  border: 1px solid ${t.borda}; color: ${t.texto}; min-width: 300px; font-family: ${fonte};
-  box-shadow: 0 6px 22px ${t.sombra}; }
+.vidro-pilula { background-color: ${t.vidroForte}; border-radius: 17px; padding: 5px 18px 5px 5px;
+  border: 1px solid ${t.borda}; color: ${t.texto}; min-width: 380px; font-family: ${fonte};
+  box-shadow: 0 8px 26px ${t.sombra}; }
 .vidro-pilula:hover { background-color: ${escuro ? 'rgba(40, 40, 46, 0.85)' : 'rgba(255, 255, 255, 0.9)'}; }
-.vidro-pilula-box { spacing: 11px; }
-.vidro-pilula-capa { width: 32px; height: 32px; border-radius: 9px; background-color: ${cor};
+.vidro-pilula-box { spacing: 12px; }
+.vidro-pilula-capa { width: 44px; height: 44px; border-radius: 12px; background-color: ${cor};
   color: ${t.sobreCor}; }
-.vidro-pilula-titulo { font-size: 13px; font-weight: 700; max-width: 320px; }
-.vidro-pilula-artista { font-size: 11px; font-weight: 500; color: ${t.texto2}; max-width: 320px; }
-.vidro-pilula-onda { color: ${corLegivel}; margin-left: 18px; }
+.vidro-pilula-titulo { font-size: 14px; font-weight: 700; max-width: 360px; }
+.vidro-pilula-artista { font-size: 12px; font-weight: 500; color: ${t.texto2}; max-width: 360px; padding-top: 1px; }
+.vidro-pilula-onda { color: ${corLegivel}; margin-left: 22px; }
 
 /* ===== Central de controle ===== */
 .quick-settings.vidro-central-menu { background-color: ${t.vidro}; border: 1px solid ${t.borda};

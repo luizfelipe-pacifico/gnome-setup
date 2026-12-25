@@ -72,7 +72,7 @@ class PilulaMusica {
         const box = new St.BoxLayout({style_class: 'vidro-pilula-box'});
         this.actor.set_child(box);
         this._capa = new St.Bin({style_class: 'vidro-pilula-capa', y_align: Clutter.ActorAlign.CENTER,
-            child: this._capaIcone = new St.Icon({icon_name: 'audio-x-generic-symbolic', icon_size: 16})});
+            child: this._capaIcone = new St.Icon({icon_name: 'audio-x-generic-symbolic', icon_size: 20})});
         box.add_child(this._capa);
         const textos = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL,
             y_align: Clutter.ActorAlign.CENTER});
@@ -81,7 +81,7 @@ class PilulaMusica {
         for (const l of [this._titulo, this._artista])
             l.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         box.add_child(textos);
-        box.add_child(this._onda = new St.Icon({style_class: 'vidro-pilula-onda', icon_size: 16,
+        box.add_child(this._onda = new St.Icon({style_class: 'vidro-pilula-onda', icon_size: 18,
             icon_name: 'audio-volume-high-symbolic', y_align: Clutter.ActorAlign.CENTER}));
         this.actor.connect('clicked', () => this._player?.playPause());
         this._fonte = new MprisSource();

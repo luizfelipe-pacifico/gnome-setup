@@ -43,7 +43,7 @@ F=/etc/dconf/db/local.d/00-aparencia
   echo "[org/gnome/shell]"
   # Dock, menu do pé do GNOME (com o Aparência…) e seleção limpa sempre; vidro e efeito de
   # minimizar nos estilos Apple e Vidro (o Vidro também liga a extensão dele)
-  BASE="'dash-to-dock@micxgx.gmail.com', 'kiwimenu@kemma', 'selecao-limpa@gnome-setup'"
+  BASE="'dash-to-dock@micxgx.gmail.com', 'kiwimenu@kemma', 'selecao-limpa@gnome-setup', 'busca-fora-do-dock@gnome-setup'"
   if [ "$2" = apple ]; then
     echo "enabled-extensions=[$BASE, 'blur-my-shell@aunetx', 'compiz-alike-magic-lamp-effect@hermes83.github.com']"
   elif [ "$2" = vidro ]; then

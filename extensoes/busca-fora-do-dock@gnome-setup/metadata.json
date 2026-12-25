@@ -1,0 +1,7 @@
+{
+  "uuid": "busca-fora-do-dock@gnome-setup",
+  "name": "Busca fora do dock",
+  "description": "A busca do Super+Espaço (Vicinae) abre sem aparecer como app aberto no dock e na visão geral, como o Spotlight do Mac.",
+  "shell-version": ["47", "48", "49", "50", "51"],
+  "url": "https://github.com/luizfelipe-pacifico/gnome-setup"
+}

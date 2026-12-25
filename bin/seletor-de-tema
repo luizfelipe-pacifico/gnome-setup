@@ -50,6 +50,10 @@ VICINAE_MAC_CFG = {
         "size": {"width": 680, "height": 440},
     },
 }
+# No DMN: temas gerados pela extensão com a cor do papel de parede e cantos iguais aos da Central
+VICINAE_DMN_CFG = {**VICINAE_MAC_CFG,
+                   "theme": {"light": {"name": "dmn-claro"}, "dark": {"name": "dmn-escuro"}},
+                   "launcher_window": {**VICINAE_MAC_CFG["launcher_window"], "rounding": 26}}
 FOTO_MAX = 600  # as fotos são copiadas já reduzidas: pouca RAM no Shell e pouco disco
 # O GNOME guarda na memória cada foto já mostrada; com o limite, o widget gasta no máximo ~40 MB
 FOTOS_LIMITE = 30
@@ -168,11 +172,11 @@ APPLE_SETTINGS = [
     ("org.gnome.shell.extensions.kiwimenu", "macos-accelerators", "b", lambda d: True,
      {"ext": "kiwimenu@kemma"}),
     # O papel de parede nunca é trocado: o do setup fica só como opção em Configurações → Aparência
-    # Dock: embaixo, centralizada, pontinho nos apps abertos, "Launchpad" à esquerda
+    # Dock: embaixo, centralizada, pontinho nos apps abertos, sem o botão de apps (Super+A abre a grade)
     *(("org.gnome.shell.extensions.dash-to-dock", key, typ, (lambda v: lambda d: v)(val),
        {"ext": "dash-to-dock@micxgx.gmail.com"})
       for key, typ, val in [("dock-position", "s", "BOTTOM"), ("extend-height", "b", False),
-                            ("always-center-icons", "b", True), ("show-apps-at-top", "b", True),
+                            ("always-center-icons", "b", True), ("show-show-apps-button", "b", False),
                             ("running-indicator-style", "s", "DOT"), ("show-trash", "b", True),
                             ("show-mounts", "b", False), ("dash-max-icon-size", "i", 48),
                             ("click-action", "s", "focus-or-previews")]),
@@ -526,11 +530,13 @@ def tirar_bloco(path, marcas):
             f.write(novo + "\n" if novo else "")
 
 
-def set_vicinae(on):
+def set_vicinae(on, vidro=False):
     if not os.path.isdir(VICINAE_DIR):
         return
+    # O tema do DMN só existe depois que a extensão rodou uma vez; até lá fica o do Mac
+    dmn = vidro and os.path.exists(os.path.join(GLib.get_user_data_dir(), "vicinae", "themes", "dmn-escuro.toml"))
     with open(VICINAE_MAC, "w") as f:
-        json.dump(VICINAE_MAC_CFG if on else {}, f, indent=2, ensure_ascii=False)
+        json.dump((VICINAE_DMN_CFG if dmn else VICINAE_MAC_CFG) if on else {}, f, indent=2, ensure_ascii=False)
     # Garante o import uma vez; o settings.json tem comentários "//" no topo, que são mantidos
     path = os.path.join(VICINAE_DIR, "settings.json")
     try:
@@ -584,7 +590,7 @@ def apply_theme(t):
         "color-scheme", "prefer-dark" if t["dark"] else "default")
     apply_settings(t)
     set_user_css(t["apple"])
-    set_vicinae(t["apple"])
+    set_vicinae(t["apple"], bool(t.get("vidro")))
     set_vidro(bool(t.get("vidro")))
     set_extensions(t["apple"], bool(t.get("vidro")))
     Gio.Settings.sync()

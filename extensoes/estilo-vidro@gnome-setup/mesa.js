@@ -161,9 +161,12 @@ export class Barra {
 
         // A música fica pendurada no topo, no meio, maior que a barra (como na referência): vai
         // como camada própria por cima de tudo, e some com jogo/vídeo em tela cheia
+        // trackFullscreen faz o Shell forçar visible=true no ator a cada checagem de tela cheia
+        // (inclusive no login): por isso ele mexe só nesta caixa, e a pílula some/aparece dentro dela
         this._pilula = new PilulaMusica();
-        Main.layoutManager.addTopChrome(this._pilula.actor, {trackFullscreen: true});
-        this._pilula.actor.connectObject('notify::width', () => this._centralizar(), this);
+        this._caixaPilula = new St.Bin({child: this._pilula.actor});
+        Main.layoutManager.addTopChrome(this._caixaPilula, {trackFullscreen: true});
+        this._caixaPilula.connectObject('notify::width', () => this._centralizar(), this);
         Main.layoutManager.connectObject('monitors-changed', () => this._centralizar(), this);
         this._centralizar();
 
@@ -198,7 +201,7 @@ export class Barra {
         const m = Main.layoutManager.primaryMonitor;
         if (!m)
             return;
-        const a = this._pilula.actor;
+        const a = this._caixaPilula;
         a.set_position(Math.round(m.x + (m.width - a.width) / 2), m.y + 3);
     }
 
@@ -212,9 +215,10 @@ export class Barra {
         }
         this._escondidos.clear();
         Main.layoutManager.disconnectObject(this);
-        this._pilula.actor.disconnectObject(this);
-        Main.layoutManager.removeChrome(this._pilula.actor);
+        this._caixaPilula.disconnectObject(this);
+        Main.layoutManager.removeChrome(this._caixaPilula);
         this._pilula.destroy();
+        this._caixaPilula.destroy();
         Main.panel.remove_style_class_name('vidro-barra');
         Main.panel._rightBox.remove_child(this._relogio);
         this._pai.insert_child_at_index(this._relogio, Math.max(0, this._indice));

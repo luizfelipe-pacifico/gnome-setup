@@ -18,6 +18,8 @@ const GTK_CSS = [`${CONFIG}/gtk-4.0/gtk.css`, `${CONFIG}/gtk-3.0/gtk.css`];
 const MODELO_PASTAS = ['/usr/local/share/icons/VidroApps/modelo-pastas',
     `${GLib.get_user_data_dir()}/icons/VidroApps/modelo-pastas`];
 export const TEMA_PASTAS = `${GLib.get_user_data_dir()}/icons/VidroApps-cor`;
+// Temas do Vicinae (Super+Espaço) no visual do DMN; o Aparência escolhe dmn-escuro/dmn-claro
+const VICINAE_TEMAS = `${GLib.get_user_data_dir()}/vicinae/themes`;
 const AZUL_FLUENT = '#198ee6';
 // Muda quando o jeito de tirar a cor muda: força recalcular a cor já guardada
 const VERSAO_COR = 2;
@@ -209,6 +211,96 @@ scale trough, levelbar trough, progressbar trough { min-height: 8px; border-radi
 scale slider { background-color: #fff; min-width: 20px; min-height: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.35); }`;
 }
 
+/** Vicinae no mesmo vidro da pílula e da central: fundo escuro/claro neutro (a translucidez vem do
+ *  opacity do launcher), item escolhido como cartão claro e a cor do papel de parede nos destaques. */
+function temaVicinae(cor, escuro) {
+    const sobre = corDoTexto(cor);
+    const legivel = escuro ? clarear(cor, 0.3) : clarear(cor, -0.15);
+    // #AARRGGBB: branco/preto com transparência, como os cartões da central
+    const v = escuro
+        ? {fundo: '#16161a', fundo2: '#1f1f24', texto: '#ffffff', borda: '#1cffffff', muted: '#8cffffff',
+            dica: '#59ffffff', item: '#26ffffff', hover: '#1affffff', cartao: '#13ffffff'}
+        : {fundo: '#f7f7fa', fundo2: '#ffffff', texto: '#1b1b1d', borda: '#1a000000', muted: '#85000000',
+            dica: '#52000000', item: '#14000000', hover: '#0d000000', cartao: '#0d000000'};
+    return `# Gerado pela extensão DMN com a cor do papel de parede: não edite, é refeito a cada troca
+[meta]
+name = "DMN ${escuro ? 'escuro' : 'claro'}"
+description = "Vidro do DMN com a cor principal do papel de parede"
+variant = "${escuro ? 'dark' : 'light'}"
+inherits = "vicinae-${escuro ? 'dark' : 'light'}"
+
+[colors.core]
+accent = "${cor}"
+accent_foreground = "${sobre}"
+background = "${v.fundo}"
+foreground = "${v.texto}"
+secondary_background = "${v.fundo2}"
+border = "${v.borda}"
+
+[colors.main_window]
+border = "${v.borda}"
+footer = { background = "${v.fundo}" }
+
+[colors.settings_window]
+border = "${v.borda}"
+
+[colors.shortcut]
+border = "${v.borda}"
+
+[colors.text]
+default = "${v.texto}"
+muted = "${v.muted}"
+placeholder = "${v.dica}"
+selection = { background = "${cor}", foreground = "${sobre}" }
+
+[colors.text.links]
+default = "${legivel}"
+visited = "${legivel}"
+
+[colors.input]
+border = "${v.borda}"
+border_focus = "${cor}"
+
+[colors.button.primary]
+background = "${v.item}"
+foreground = "${v.texto}"
+hover = { background = "${v.hover}" }
+focus = { outline = "${cor}" }
+
+[colors.list.item.hover]
+background = "${v.hover}"
+foreground = "${v.texto}"
+secondary_foreground = "${v.muted}"
+
+[colors.list.item.selection]
+background = "${v.item}"
+foreground = "${v.texto}"
+secondary_background = "${cor}"
+secondary_foreground = "${sobre}"
+
+[colors.grid.item]
+background = "${v.cartao}"
+hover = { outline = "${v.muted}" }
+selection = { outline = "${cor}" }
+
+[colors.scrollbars]
+background = "${v.borda}"
+
+[colors.loading]
+bar = "${cor}"
+spinner = "${v.texto}"
+`;
+}
+
+export function gravarVicinae(cor) {
+    for (const escuro of [true, false]) {
+        const caminho = `${VICINAE_TEMAS}/dmn-${escuro ? 'escuro' : 'claro'}.toml`;
+        const texto = temaVicinae(cor, escuro);
+        if (lerTexto(caminho) !== texto)
+            gravar(caminho, texto);
+    }
+}
+
 export class CorAutomatica {
     constructor(settings, aoMudar) {
         this._settings = settings;
@@ -284,6 +376,7 @@ export class CorAutomatica {
             for (const caminho of GTK_CSS)
                 blocoCss(caminho, cssGtk(cor));
             gravar(APPS_CSS, cssApps(cor, this.escuro));
+            gravarVicinae(cor);
             this._pastas(cor);
         } catch (e) {
             console.warn(`estilo-vidro: ${e.message}`);

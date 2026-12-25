@@ -53,14 +53,3 @@ export const M = PT ? {
     ladoDireito: 'Move to Right', centralizar: 'Center', trazerTodas: 'Bring All to Front',
     ajuda: 'Help', ajudaDo: a => `${a} Help`, ajudaGnome: 'GNOME Help',
 };
-
-// Tela de apps
-export const L = PT ? {
-    buscar: 'Buscar apps', fixados: 'Fixados', todos: 'Todos os apps', resultados: 'Resultados',
-    nada: t => `Nenhum app encontrado para “${t}”`, pastas: 'Pastas', configuracoes: 'Configurações',
-    desligar: 'Desligar',
-} : {
-    buscar: 'Search apps', fixados: 'Pinned', todos: 'All apps', resultados: 'Results',
-    nada: t => `No apps found for “${t}”`, pastas: 'Folders', configuracoes: 'Settings',
-    desligar: 'Power off',
-};

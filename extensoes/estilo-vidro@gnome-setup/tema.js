@@ -232,29 +232,6 @@ export function css(cor, escuro) {
 StWidget.widget-fotos { border: 1px solid ${t.borda}; border-radius: 24px; box-shadow: 0 12px 34px ${t.sombra}; }
 StWidget.widget-fotos-foto { border-radius: 23px; }
 
-/* ===== Tela de apps: Launchpad do Mac ===== */
-.vidro-lancador { font-family: ${fonte}; color: ${escuro ? '#ffffff' : t.texto}; }
-.vidro-lancador-fundo { background-color: ${escuro ? 'rgba(10, 10, 14, 0.35)' : 'rgba(245, 245, 248, 0.30)'}; }
-.vidro-lancador-busca { width: 240px; min-height: 18px; padding: 5px 10px; border-radius: 9px;
-  background-color: ${escuro ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.08)'};
-  border: 1px solid ${escuro ? 'rgba(255, 255, 255, 0.18)' : 'rgba(0, 0, 0, 0.10)'};
-  color: ${t.texto}; font-size: 13px; caret-color: ${cor}; selection-background-color: ${rgba(cor, 0.45)}; }
-.vidro-lancador-busca:focus { border-color: ${escuro ? 'rgba(255, 255, 255, 0.30)' : 'rgba(0, 0, 0, 0.18)'}; }
-.vidro-lancador-busca StLabel.hint-text { color: ${t.texto2}; }
-.vidro-lancador-lupa { icon-size: 13px; color: ${t.texto2}; padding-right: 6px; }
-.vidro-lancador-app { width: 120px; border-radius: 20px; padding: 6px 0; }
-.vidro-lancador-app:focus { background-color: ${escuro ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.08)'}; }
-.vidro-lancador-app:active { opacity: 160; }
-.vidro-lancador-app-caixa { spacing: 9px; }
-.vidro-lancador-app-nome { font-size: 13px; font-weight: 500; max-width: 112px; text-align: center;
-  text-shadow: ${escuro ? '0 1px 3px rgba(0, 0, 0, 0.6)' : 'none'}; }
-.vidro-lancador-pontos { spacing: 0; }
-.vidro-lancador-ponto { padding: 6px 5px; }
-.vidro-lancador-ponto-bola { width: 7px; height: 7px; border-radius: 99px;
-  background-color: ${escuro ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 0, 0, 0.22)'}; }
-.vidro-lancador-ponto-bola:checked { background-color: ${escuro ? 'rgba(255, 255, 255, 0.95)' : 'rgba(0, 0, 0, 0.70)'}; }
-.vidro-lancador-vazio { font-size: 15px; color: ${t.texto2}; }
-
 /* ===== Relógio grande na área de trabalho ===== */
 .vidro-relogio { spacing: 0; font-family: ${fonte}; }
 .vidro-relogio-semana { color: rgba(255, 255, 255, 0.92); font-size: 20px; font-weight: 600;

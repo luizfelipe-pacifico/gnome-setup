@@ -22,7 +22,8 @@ python3 - <<'LIGAR'
 from gi.repository import Gio
 s = Gio.Settings.new("org.gnome.shell")
 s.set_boolean("disable-user-extensions", False)
-for uuid in ("dash-to-dock@micxgx.gmail.com", "kiwimenu@kemma", "selecao-limpa@gnome-setup"):
+for uuid in ("dash-to-dock@micxgx.gmail.com", "kiwimenu@kemma", "selecao-limpa@gnome-setup",
+             "busca-fora-do-dock@gnome-setup"):
     s.set_strv("disabled-extensions", [u for u in s.get_strv("disabled-extensions") if u != uuid])
     if uuid not in s.get_strv("enabled-extensions"):
         s.set_strv("enabled-extensions", s.get_strv("enabled-extensions") + [uuid])

@@ -95,16 +95,18 @@
     <scolor>#000000</scolor>
   </wallpaper>
   <wallpaper deleted="false">
-    <name>Fórmula 1 papaya à noite</name>
-    <filename>/usr/share/backgrounds/seletor-de-tema/formula-1-papaya-noite.jpg</filename>
+    <name>Fórmula 1 papaya (dia e noite)</name>
+    <filename>/usr/share/backgrounds/seletor-de-tema/formula-1-papaya-dia.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/seletor-de-tema/formula-1-papaya-noite.jpg</filename-dark>
     <options>zoom</options>
     <shade_type>solid</shade_type>
     <pcolor>#f06f19</pcolor>
     <scolor>#000000</scolor>
   </wallpaper>
   <wallpaper deleted="false">
-    <name>Skyline GT-R azul na chuva</name>
-    <filename>/usr/share/backgrounds/seletor-de-tema/skyline-gtr-azul-chuva.jpg</filename>
+    <name>Skyline GT-R azul (sol e chuva)</name>
+    <filename>/usr/share/backgrounds/seletor-de-tema/skyline-gtr-azul-sol.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/seletor-de-tema/skyline-gtr-azul-chuva.jpg</filename-dark>
     <options>zoom</options>
     <shade_type>solid</shade_type>
     <pcolor>#2448d8</pcolor>

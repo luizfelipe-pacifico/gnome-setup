@@ -1,4 +1,4 @@
-// Estilo Vidro: visual de vidro transparente com a cor principal tirada do papel de parede (como
+// DMN (estilo Vidro por dentro): visual de vidro transparente com a cor principal tirada do papel de parede (como
 // no Windows), central de controle em cartões, relógio grande na área de trabalho, hora no canto
 // da barra e a música tocando no meio dela. Ligada e desligada pelo app Aparência.
 import Gio from 'gi://Gio';

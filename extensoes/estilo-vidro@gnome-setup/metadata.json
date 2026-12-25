@@ -1,7 +1,7 @@
 {
   "uuid": "estilo-vidro@gnome-setup",
-  "name": "Estilo Vidro",
-  "description": "Visual de vidro com a cor principal tirada do papel de parede: central de controle em cartões, relógio grande na área de trabalho e hora no canto da barra. Liga e desliga pelo app Aparência.",
+  "name": "DMN",
+  "description": "Aparência DMN: visual de vidro com a cor principal tirada do papel de parede: central de controle em cartões, relógio grande na área de trabalho e hora no canto da barra. Liga e desliga pelo app Aparência.",
   "shell-version": ["50", "51"],
   "settings-schema": "org.gnome.shell.extensions.estilo-vidro",
   "url": "https://github.com/luizfelipe-pacifico/gnome-setup"

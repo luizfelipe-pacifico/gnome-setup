@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Seletor de aparência: estilo Apple (macOS), Vidro (cor do papel de parede) ou GNOME padrão,
+# Seletor de aparência: estilo Apple (macOS), DMN (vidro com a cor do papel de parede) ou GNOME padrão,
 # cada um claro ou escuro
 # Uso: seletor-de-tema [--reaplicar | --atual | --partes | --tema apple-dark|apple-light|vidro-dark|
 #                      vidro-light|gnome-dark|gnome-light]
@@ -65,6 +65,13 @@ VIDRO_ICONS = "VidroApps"  # ícones de apps no estilo do Windows 11 (Fluent)
 VIDRO_ICONS_COR = "VidroApps-cor"  # pastas na cor principal, feito pela extensão no home
 VIDRO_APPS_CSS = os.path.join(GLib.get_user_config_dir(), "gnome-setup", "vidro-apps.css")
 VIDRO_BLOCO = ("/* estilo-vidro: início */", "/* estilo-vidro: fim */")
+VIDRO_SCHEMA = "org.gnome.shell.extensions.estilo-vidro"
+# Papéis de parede oferecidos ao escolher o DMN: (escuro, claro, nome). A escolha mostra o escuro;
+# o claro entra sozinho quando a pessoa passa para o tema claro (picture-uri x picture-uri-dark)
+VIDRO_PAPEIS = [("formula-1-papaya-noite.jpg", "formula-1-papaya-dia.jpg", "Fórmula 1 papaya"),
+                ("skyline-gtr-azul-chuva.jpg", "skyline-gtr-azul-sol.jpg", "Skyline GT-R azul")]
+PASTAS_PAPEIS = ["/usr/share/backgrounds/seletor-de-tema", os.path.expanduser("~/wallpapers"),
+                 os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "wallpapers")]
 # Nossos apps ganham o vidro de verdade: o Blur my Shell desfoca o fundo só atrás destas janelas
 NOSSOS_APPS = ["local.seletor.tema", "local.luizfelipe.MonitorTemp", "local.luizfelipe.Firewall",
                "local.controle.zram", "local.luizfelipe.ProjetosGit"]
@@ -86,7 +93,7 @@ APPLE_BUTTONS = "close,minimize,maximize:"
 CURSOR = "macOS"
 ICONS = "MacApps"  # só ícones de apps estilo Mac; barra e símbolos seguem os do GNOME
 FONT = "Inter Variable"  # versão variável: um arquivo de 1,7 MB com todos os pesos
-EXT_DIRS = [os.path.expanduser("~/.local/share/gnome-shell/extensions"),
+EXT_DIRS = [os.path.join(GLib.get_user_data_dir(), "gnome-shell", "extensions"),
             "/usr/local/share/gnome-shell/extensions",  # instaladas para todos pelo gnome-setup
             "/usr/share/gnome-shell/extensions"]
 
@@ -262,8 +269,8 @@ COMPONENTS = [
 ]
 # Só o estilo Vidro precisa destes
 COMPONENTS_VIDRO = [
-    ("ícones do Vidro", lambda: icon_dir(VIDRO_ICONS)),
-    ("extensão do Vidro", lambda: ext_dir(VIDRO_EXT)),
+    ("ícones do DMN", lambda: icon_dir(VIDRO_ICONS)),
+    ("extensão do DMN", lambda: ext_dir(VIDRO_EXT)),
 ]
 
 
@@ -275,8 +282,8 @@ def missing_components():
 THEMES = {
     "apple-dark": {"title": "Apple escuro", "dark": True, "apple": True},
     "apple-light": {"title": "Apple claro", "dark": False, "apple": True},
-    "vidro-dark": {"title": "Vidro escuro", "dark": True, "apple": True, "vidro": True},
-    "vidro-light": {"title": "Vidro claro", "dark": False, "apple": True, "vidro": True},
+    "vidro-dark": {"title": "DMN escuro", "dark": True, "apple": True, "vidro": True},
+    "vidro-light": {"title": "DMN claro", "dark": False, "apple": True, "vidro": True},
     "gnome-dark": {"title": "GNOME escuro", "dark": True, "apple": False},
     "gnome-light": {"title": "GNOME claro", "dark": False, "apple": False},
 }
@@ -445,7 +452,8 @@ def apply_settings(t):
 
 
 def set_extension(uuid, on):
-    if not ext_dir(uuid):
+    # Desligar vale mesmo sem a extensão instalada (senão ela ficaria na lista de ligadas)
+    if on and not ext_dir(uuid):
         return
     shell = settings("org.gnome.shell")
     enabled = [u for u in shell.get_strv("enabled-extensions") if u != uuid]
@@ -596,6 +604,148 @@ def rounded_rect(cr, x, y, w, h, r):
     cr.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
     cr.arc(x + r, y + r, r, math.pi, 3 * math.pi / 2)
     cr.close_path()
+
+
+def papel_vidro(nome):
+    return next((os.path.realpath(os.path.join(d, nome)) for d in PASTAS_PAPEIS
+                 if os.path.isfile(os.path.join(d, nome))), None)
+
+
+def cor_da_imagem(pixbuf):
+    """Mesma conta da extensão (cor.js): a matiz mais marcante, saturada e clara, ignorando cinzas."""
+    import colorsys
+    p = pixbuf.scale_simple(96, max(1, 96 * pixbuf.get_height() // pixbuf.get_width()),
+                            GdkPixbuf.InterpType.BILINEAR)
+    n, passo, px = p.get_n_channels(), p.get_rowstride(), p.get_pixels()
+    faixas = [[0.0, 0.0, 0.0, 0.0] for _ in range(36)]
+    total = 0
+    for y in range(p.get_height()):
+        for x in range(p.get_width()):
+            i = y * passo + x * n
+            r, g, b = px[i], px[i + 1], px[i + 2]
+            hh, ss, vv = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if ss < 0.3 or vv < 0.25:
+                continue
+            peso = ss * ss * vv
+            f = faixas[int(hh * 36) % 36]
+            f[0] += peso; f[1] += r * peso; f[2] += g * peso; f[3] += b * peso
+            total += peso
+    if total < p.get_width() * p.get_height() * 0.004:
+        return (0.21, 0.52, 0.89)
+    melhor = max(range(36), key=lambda i: faixas[i - 1][0] * 0.5 + faixas[i][0] + faixas[(i + 1) % 36][0] * 0.5)
+    soma = [sum(faixas[(melhor + k) % 36][j] for k in (-1, 0, 1)) for j in range(4)]
+    hh, ss, vv = colorsys.rgb_to_hsv(*(soma[j] / soma[0] / 255 for j in (1, 2, 3)))
+    return colorsys.hsv_to_rgb(hh, max(0.72, min(ss, 0.9)), max(0.94, min(vv, 1)))
+
+
+def draw_interface(_area, cr, w, h, dados):
+    """Como a interface Vidro fica com um papel de parede: o papel, a barra transparente com a hora
+    no canto, o relógio grande, a central de vidro na cor tirada do papel e o dock."""
+    pixbuf, cor = dados["pixbuf"], dados["cor"]
+    rounded_rect(cr, 0, 0, w, h, 14)
+    cr.clip()
+    escala = max(w / pixbuf.get_width(), h / pixbuf.get_height())
+    cr.save()
+    cr.translate((w - pixbuf.get_width() * escala) / 2, (h - pixbuf.get_height() * escala) / 2)
+    cr.scale(escala, escala)
+    Gdk.cairo_set_source_pixbuf(cr, pixbuf, 0, 0)
+    cr.paint()
+    cr.restore()
+    agora = GLib.DateTime.new_now_local()
+    branco = (1, 1, 1)
+
+    def texto(t, x, y, tam, peso=1, alfa=1.0, centro=False, espaco=0):
+        cr.select_font_face("Inter", 0, peso)
+        cr.set_font_size(tam)
+        if espaco:
+            t = (" " * espaco).join(t)
+        ext = cr.text_extents(t)
+        x0 = x - ext.width / 2 - ext.x_bearing if centro else x
+        cr.set_source_rgba(0, 0, 0, 0.35 * alfa)
+        cr.move_to(x0, y + 1.2)
+        cr.show_text(t)
+        cr.set_source_rgba(*branco, alfa)
+        cr.move_to(x0, y)
+        cr.show_text(t)
+        return ext
+
+    # Barra transparente: só o menu à esquerda e a hora no canto direito
+    cr.set_source_rgba(*branco, 0.9)
+    rounded_rect(cr, 8, 5, 14, 5, 2.5)
+    cr.fill()
+    hora_barra = agora.format("%a %-d  %H:%M")
+    cr.select_font_face("Inter", 0, 1)
+    cr.set_font_size(7.5)
+    ext = cr.text_extents(hora_barra)
+    texto(hora_barra, w - ext.width - 8, 11, 7.5)
+    # Relógio grande
+    cx = w * 0.42
+    texto(agora.format("%A").upper(), cx, h * 0.17, 8, alfa=0.9, centro=True, espaco=1)
+    texto(agora.format("%H:%M"), cx, h * 0.38, h * 0.20, centro=True)
+    texto(agora.format("%-d %B %Y"), cx, h * 0.46, 8.5, alfa=0.9, centro=True)
+    # Central de controle de vidro
+    pw, ph = w * 0.30, h * 0.50
+    px, py = w - pw - 8, 20
+    cr.set_source_rgba(0.08, 0.08, 0.10, 0.62)
+    rounded_rect(cr, px, py, pw, ph, 10)
+    cr.fill()
+    cr.set_source_rgba(1, 1, 1, 0.14)
+    cr.set_line_width(1)
+    rounded_rect(cr, px + 0.5, py + 0.5, pw - 1, ph - 1, 10)
+    cr.stroke()
+    m, col = 5, (pw - 15) / 2
+    card = (1, 1, 1, 0.09)
+    cr.set_source_rgba(*card)
+    rounded_rect(cr, px + m, py + m, col, ph * 0.42, 6)
+    cr.fill()
+    rounded_rect(cr, px + m * 2 + col, py + m, col, ph * 0.2, 6)
+    cr.fill()
+    for k in range(2):
+        rounded_rect(cr, px + m * 2 + col + k * (col / 2 + 2), py + m + ph * 0.22, col / 2 - 2, ph * 0.2 - 1, 5)
+        cr.fill()
+    for i, c in enumerate([cor, cor, (0.19, 0.77, 0.32)]):
+        cr.set_source_rgb(*c)
+        cr.arc(px + m + 8, py + m + 8 + i * ph * 0.13, 4.2, 0, 2 * math.pi)
+        cr.fill()
+        cr.set_source_rgba(*branco, 0.75)
+        rounded_rect(cr, px + m + 16, py + m + 6 + i * ph * 0.13, col * 0.45, 3, 1.5)
+        cr.fill()
+    cr.set_source_rgb(0.88, 0.14, 0.17)
+    rounded_rect(cr, px + m * 2 + col + 4, py + m + 4, 11, 11, 3)
+    cr.fill()
+    for k, fim in enumerate((0.0, 0.62, 0.9)):
+        y = py + m + ph * (0.47 + k * 0.17)
+        cr.set_source_rgba(*card)
+        rounded_rect(cr, px + m, y, pw - m * 2, ph * 0.15, 5)
+        cr.fill()
+        if fim:
+            cr.set_source_rgba(*branco, 0.15)
+            rounded_rect(cr, px + m + 6, y + ph * 0.09, pw - m * 2 - 12, 4, 2)
+            cr.fill()
+            cr.set_source_rgb(*cor)
+            rounded_rect(cr, px + m + 6, y + ph * 0.09, (pw - m * 2 - 12) * fim, 4, 2)
+            cr.fill()
+            cr.set_source_rgb(*branco)
+            cr.arc(px + m + 6 + (pw - m * 2 - 12) * fim, y + ph * 0.09 + 2, 3.5, 0, 2 * math.pi)
+            cr.fill()
+        else:
+            cr.set_source_rgba(*branco, 0.8)
+            rounded_rect(cr, px + pw - m - 18, y + ph * 0.05, 11, 6, 3)
+            cr.fill()
+    # Dock de vidro
+    dw, dh = w * 0.42, 16
+    dx, dy = (w - dw) / 2, h - dh - 6
+    cr.set_source_rgba(0.08, 0.08, 0.10, 0.55)
+    rounded_rect(cr, dx, dy, dw, dh, 6)
+    cr.fill()
+    icones = [(0.15, 0.45, 0.95), (0.98, 0.78, 0.25), (0.15, 0.62, 0.85), (0.9, 0.2, 0.2),
+              (0.25, 0.75, 0.45), (0.6, 0.4, 0.95), cor]
+    lado = 10
+    vao = (dw - len(icones) * lado) / (len(icones) + 1)
+    for i, c in enumerate(icones):
+        cr.set_source_rgb(*c)
+        rounded_rect(cr, dx + vao + i * (lado + vao), dy + 3, lado, lado, 3)
+        cr.fill()
 
 
 def draw_vidro(cr, w, h, dark):
@@ -888,6 +1038,27 @@ class App(Adw.Application):
         self.atualizar_fotos()
         page.add(widget_group)
 
+        # Vidro: relógio grande no meio da área de trabalho (vem ligado, é a marca da interface)
+        self.vidro_settings = settings(VIDRO_SCHEMA, ext=VIDRO_EXT)
+        vidro_group = Adw.PreferencesGroup(title="Estilo DMN")
+        relogio = Adw.SwitchRow(title="Relógio grande", subtitle="Dia da semana, hora e data no meio da "
+                                "área de trabalho")
+        relogio.add_prefix(Gtk.Image(icon_name="preferences-system-time-symbolic"))
+        papel = Adw.ActionRow(title="Papel de parede", subtitle="Fórmula 1 papaya ou Skyline GT-R, "
+                              "vendo como a interface fica")
+        papel.add_prefix(Gtk.Image(icon_name="preferences-desktop-wallpaper-symbolic"))
+        escolher_papel = Gtk.Button(label="Escolher…", valign=Gtk.Align.CENTER)
+        escolher_papel.connect("clicked", lambda _b: self.escolher_papel_vidro())
+        papel.add_suffix(escolher_papel)
+        if self.vidro_settings:
+            self.vidro_settings.bind("relogio", relogio, "active", Gio.SettingsBindFlags.DEFAULT)
+        else:
+            relogio.set_sensitive(False)
+            relogio.set_subtitle("Rode o instalador para colocar o estilo DMN")
+        vidro_group.add(relogio)
+        vidro_group.add(papel)
+        page.add(vidro_group)
+
         # Outros widgets do Mac (vêm desligados): ficam numa coluna, um embaixo do outro
         self.mesa_settings = settings(MESA_SCHEMA, ext=MESA_EXT)
         mesa_group = Adw.PreferencesGroup(
@@ -958,13 +1129,70 @@ class App(Adw.Application):
         for k, card in self.cards.items():
             (card.add_css_class if k == key else card.remove_css_class)("selected")
         t = THEMES[key]
+        vinha_do_vidro = current_theme().startswith("vidro")
         apply_theme(t)
+        if t.get("vidro") and not vinha_do_vidro:
+            self.escolher_papel_vidro()
         msg = f"{t['title']} aplicado"
         if t.get("vidro") and not extension_loaded(VIDRO_EXT):
-            msg += ". Saia e entre de novo na sessão para o Vidro aparecer"
+            msg += ". Saia e entre de novo na sessão para o DMN aparecer"
         if t["apple"] and missing_components():
             msg += ". Instale os componentes abaixo"
         self.toast.add_toast(Adw.Toast(title=msg))
+
+    def escolher_papel_vidro(self):
+        """Ao entrar no Vidro: os dois papéis de parede novos lado a lado, cada um mostrando como a
+        interface fica com ele (a cor principal sai do papel), ou manter o atual."""
+        papeis = [(papel_vidro(e), papel_vidro(c), nome) for e, c, nome in VIDRO_PAPEIS]
+        papeis = [(e, c or e, n) for e, c, n in papeis if e]
+        if not papeis:
+            return
+        # Janela própria (não um diálogo preso à Aparência): larga o bastante para os dois lado a lado
+        dialogo = Adw.Window(title="Papel de parede do DMN", modal=True, default_width=900,
+                             transient_for=self.props.active_window, resizable=False)
+        vista = Adw.ToolbarView()
+        vista.add_top_bar(Adw.HeaderBar())
+        corpo = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18,
+                        margin_top=6, margin_bottom=24, margin_start=24, margin_end=24)
+        descricao = Gtk.Label(label="Escolha um papel de parede para a nova interface. A cor principal "
+                                    "sai dele: veja como fica. No tema claro ele troca sozinho para a "
+                                    "versão de dia.", wrap=True)
+        descricao.add_css_class("dim-label")
+        corpo.append(descricao)
+        lado_a_lado = Gtk.Box(spacing=18, homogeneous=True)
+        for caminho, claro, nome in papeis:
+            pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(caminho, 1280, 720, True)
+            dados = {"pixbuf": pixbuf, "cor": cor_da_imagem(pixbuf)}
+            area = Gtk.DrawingArea(content_width=400, content_height=225)
+            area.set_draw_func(draw_interface, dados)
+            caixa = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            caixa.append(area)
+            rotulo = Gtk.Label(label=nome)
+            rotulo.add_css_class("theme-card-title")
+            caixa.append(rotulo)
+            botao = Gtk.Button(child=caixa)
+            botao.add_css_class("flat")
+            botao.add_css_class("theme-card")
+            botao.connect("clicked", self.on_papel_escolhido, caminho, claro, nome, dialogo)
+            lado_a_lado.append(botao)
+        corpo.append(lado_a_lado)
+        manter = Gtk.Button(label="Manter o papel de parede atual", halign=Gtk.Align.CENTER)
+        manter.add_css_class("pill")
+        manter.connect("clicked", lambda _b: dialogo.close())
+        corpo.append(manter)
+        vista.set_content(corpo)
+        dialogo.set_content(vista)
+        dialogo.present()
+
+    def on_papel_escolhido(self, _btn, escuro, claro, nome, dialogo):
+        # Versão clara e escura do mesmo papel: o GNOME troca sozinho com o tema claro/escuro
+        fundo = settings("org.gnome.desktop.background")
+        fundo.set_string("picture-uri", Gio.File.new_for_path(claro).get_uri())
+        fundo.set_string("picture-uri-dark", Gio.File.new_for_path(escuro).get_uri())
+        fundo.set_string("picture-options", "zoom")
+        Gio.Settings.sync()
+        dialogo.close()
+        self.toast.add_toast(Adw.Toast(title=f"Papel de parede: {nome}"))
 
     def on_install(self, _btn):
         cmd = f"'{SCRIPT}'; echo; read -p 'Pressione Enter para fechar'"

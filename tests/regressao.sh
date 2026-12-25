@@ -206,6 +206,19 @@ checa "ícones do Vidro mantêm os links do Fluent" bash -c '
 checa "barra de cima transparente no Vidro" grep -q "#panel.vidro-barra { background-color: transparent" "$V/tema.js"
 checa "cor automática tira cinzas e pretos" grep -q "if (s < 0.3 || v < 0.25)" "$V/cor.js"
 
+# 2026-12-24: ao entrar no DMN, escolher um dos dois papéis de parede (lado a lado, com a
+# interface desenhada em cima) ou manter o atual; cada um tem a versão clara (tema claro)
+checa "DMN oferece os papéis de parede ao entrar" bash -c '
+  grep -q "self.escolher_papel_vidro()" bin/seletor-de-tema && grep -q "Manter o papel de parede atual" bin/seletor-de-tema'
+checa "papéis do DMN (claro e escuro) existem no repositório" bash -c '
+  for f in $(sed -n "/^VIDRO_PAPEIS/,/]$/p" bin/seletor-de-tema | grep -oE "[a-z0-9-]+\.jpg"); do
+    test -f "wallpapers/$f" || { echo "  falta $f"; exit 1; }; done'
+checa "DMN grava a versão clara e a escura do papel" bash -c '
+  grep -q "\"picture-uri\", Gio.File.new_for_path(claro)" bin/seletor-de-tema &&
+  grep -q "\"picture-uri-dark\", Gio.File.new_for_path(escuro)" bin/seletor-de-tema'
+checa "relógio grande do DMN vem ligado" bash -c '
+  grep -A1 "name=\"relogio\"" "$1/schemas/org.gnome.shell.extensions.estilo-vidro.gschema.xml" | grep -q "<default>true</default>"' _ "$V"
+
 echo "== Arquivos que o setup copia existem"
 for f in $(grep -hoE '\$(REPO_DIR|E)/[A-Za-z0-9_./{},-]+' setup.sh bin/aparencia-todos-usuarios | sort -u); do
   f=${f/\$REPO_DIR\//}; f=${f/\$E\//sistema/etc/}

@@ -64,7 +64,7 @@ export class RelogioGrande {
     }
 }
 
-/** Pílula no meio da barra com a música/vídeo que está tocando (some quando nada toca). */
+/** Pílula no meio da barra com a música/vídeo que está tocando: só aparece tocando; pausou ou fechou, some. */
 class PilulaMusica {
     constructor() {
         this.actor = new St.Button({style_class: 'vidro-pilula', visible: false,
@@ -96,12 +96,25 @@ class PilulaMusica {
         if (player !== this._player) {
             this._player?.disconnectObject(this);
             this._player = player;
-            player?.connectObject('changed', () => this._escolher(), this);
+            player?.connectObject('changed', () => this._escolher(),
+                'closed', () => this._escolher(), this);
         }
         const p = this._player;
-        this.actor.visible = !!p && !!p.trackTitle;
-        if (!this.actor.visible)
+        // Só aparece enquanto toca; pausou/parou/fechou → some (folga curta p/ não piscar na troca de faixa)
+        const tocando = !!p && p.status === 'Playing' && !!p.trackTitle;
+        if (!tocando) {
+            if (this.actor.visible && !this._sumir)
+                this._sumir = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => {
+                    this._sumir = 0;
+                    this.actor.hide();
+                    return GLib.SOURCE_REMOVE;
+                });
+            if (!p)
+                this._esconderJa();
             return;
+        }
+        this._cancelarSumir();
+        this.actor.show();
         this._titulo.text = p.trackTitle;
         this._artista.text = p.trackArtists?.join(', ') ?? '';
         this._artista.visible = !!this._artista.text;
@@ -112,10 +125,21 @@ class PilulaMusica {
             this._capa.set_style(null);
             this._capaIcone.show();
         }
-        this._onda.icon_name = p.status === 'Playing' ? 'audio-volume-high-symbolic' : 'media-playback-pause-symbolic';
+    }
+
+    _cancelarSumir() {
+        if (this._sumir)
+            GLib.source_remove(this._sumir);
+        this._sumir = 0;
+    }
+
+    _esconderJa() {
+        this._cancelarSumir();
+        this.actor.hide();
     }
 
     destroy() {
+        this._cancelarSumir();
         this._player?.disconnectObject(this);
         this._fonte.disconnectObject(this);
         this.actor.destroy();

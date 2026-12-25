@@ -232,6 +232,38 @@ export function css(cor, escuro) {
 StWidget.widget-fotos { border: 1px solid ${t.borda}; border-radius: 24px; box-shadow: 0 12px 34px ${t.sombra}; }
 StWidget.widget-fotos-foto { border-radius: 23px; }
 
+/* ===== Tela de apps: Launchpad + Iniciar do Windows 10 + busca do GNOME ===== */
+.vidro-lancador { font-family: ${fonte}; color: ${t.texto}; }
+.vidro-lancador-fundo { background-color: ${escuro ? 'rgba(10, 10, 14, 0.55)' : 'rgba(245, 245, 248, 0.45)'}; }
+.vidro-lancador-lateral { width: 60px; padding: 52px 0 24px 0; spacing: 6px;
+  background-color: ${t.vidro}; border-right: 1px solid ${t.borda}; }
+.vidro-lancador-lateral-botao { width: 44px; height: 44px; border-radius: 12px; color: ${t.texto};
+  margin: 0 8px; }
+.vidro-lancador-lateral-botao:hover, .vidro-lancador-lateral-botao:focus { background-color: ${t.cartaoHover}; }
+.vidro-lancador-lateral-botao:active { background-color: ${t.cartaoAtivo}; }
+.vidro-lancador-eu { background-color: ${t.cinza}; border-radius: 99px; }
+.vidro-lancador-foto { width: 44px; height: 44px; border-radius: 99px; background-size: cover; }
+.vidro-lancador-dica { background-color: ${t.vidroForte}; border: 1px solid ${t.borda}; border-radius: 9px;
+  padding: 5px 10px; font-size: 12px; font-weight: 600; color: ${t.texto}; }
+.vidro-lancador-centro { padding: 58px 0 0 0; spacing: 26px; }
+.vidro-lancador-busca { width: 560px; min-height: 22px; padding: 10px 18px; border-radius: 16px;
+  background-color: ${t.cartao}; border: 1px solid ${t.borda}; color: ${t.texto}; font-size: 15px;
+  caret-color: ${cor}; selection-background-color: ${rgba(cor, 0.45)}; }
+.vidro-lancador-busca:focus { border-color: ${rgba(cor, 0.8)}; background-color: ${t.cartaoHover}; }
+.vidro-lancador-busca StLabel.hint-text { color: ${t.texto3}; }
+.vidro-lancador-lupa { icon-size: 16px; color: ${t.texto2}; padding-right: 10px; }
+.vidro-lancador-conteudo { spacing: 6px; }
+.vidro-lancador-secao { font-size: 15px; font-weight: 800; padding: 14px 0 6px 10px; color: ${t.texto}; }
+.vidro-lancador-letra { font-size: 13px; font-weight: 800; color: ${corLegivel}; padding: 10px 0 2px 12px; }
+.vidro-lancador-app { width: 112px; height: 106px; border-radius: 18px; }
+.vidro-lancador-app:hover { background-color: ${t.cartaoHover}; }
+.vidro-lancador-app:focus { background-color: ${t.cartaoAtivo}; box-shadow: inset 0 0 0 2px ${rgba(cor, 0.7)}; }
+.vidro-lancador-app:active { background-color: ${t.cartaoAtivo}; }
+.vidro-lancador-app-caixa { spacing: 8px; padding: 10px 6px 6px 6px; }
+.vidro-lancador-app-nome { font-size: 12px; font-weight: 600; max-width: 100px; text-align: center;
+  text-shadow: ${escuro ? '0 1px 3px rgba(0, 0, 0, 0.5)' : 'none'}; }
+.vidro-lancador-vazio { font-size: 14px; color: ${t.texto2}; padding-top: 40px; }
+
 /* ===== Relógio grande na área de trabalho ===== */
 .vidro-relogio { spacing: 0; font-family: ${fonte}; }
 .vidro-relogio-semana { color: rgba(255, 255, 255, 0.92); font-size: 20px; font-weight: 600;

@@ -228,6 +228,14 @@ checa "widgets da mesa ficam no estilo DMN" bash -c '
   grep -q ".widgets-mesa StBoxLayout.widget-mesa {" "$1/tema.js" &&
   grep -q "StWidget.widget-fotos {" "$1/tema.js"' _ "$V"
 
+# 2026-12-24: no DMN a tela de apps é nossa (Launchpad + Iniciar do Windows 10 + busca do GNOME):
+# Super+A e o botão do dock abrem ela, e desligar o DMN devolve a grade do GNOME
+checa "tela de apps do DMN substitui a grade e devolve ao desligar" bash -c '
+  grep -q "estado !== ControlsState.APP_GRID" "$1/lancador.js" &&
+  grep -q "Main.overview.show = this._showOriginal" "$1/lancador.js" &&
+  grep -q "new TelaDeApps()" "$1/extension.js" && grep -q "this._apps?.destroy()" "$1/extension.js"' _ "$V"
+checa "menus do Mac na barra do DMN" grep -q "new MenusDaBarra()" "$V/extension.js"
+
 echo "== Arquivos que o setup copia existem"
 for f in $(grep -hoE '\$(REPO_DIR|E)/[A-Za-z0-9_./{},-]+' setup.sh bin/aparencia-todos-usuarios | sort -u); do
   f=${f/\$REPO_DIR\//}; f=${f/\$E\//sistema/etc/}

@@ -2,17 +2,21 @@
 """Ícone do Calendário com a data de hoje (mistura do calendário da Apple e da Samsung).
 
 Grava o ícone no tema MacApps do usuário (~/.local/share/icons/MacApps), que o GNOME junta
-ao tema do sistema. Roda no login e à meia-noite pelo icone-calendario.timer (systemd do usuário).
+ao tema do sistema (e no VidroApps do DMN, com acabamento de vidro). Roda no login e à meia-noite pelo icone-calendario.timer (systemd do usuário).
   icone-calendario            gera o ícone de hoje
   icone-calendario --svg      só imprime o SVG (para testar)
 """
 import datetime
 import os
+import shutil
+import subprocess
 import sys
 
 DIAS = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"]
 TEMA = os.path.expanduser("~/.local/share/icons/MacApps")
 TEMA_SISTEMA = "/usr/local/share/icons/MacApps"
+TEMA_VIDRO = os.path.expanduser("~/.local/share/icons/VidroApps")
+TEMA_SISTEMA_VIDRO = "/usr/local/share/icons/VidroApps"
 # O GNOME usa a lista de pastas do primeiro index.theme que acha (o do usuário), então ela
 # precisa ser igual à do tema do sistema; senão a lixeira e outros ícones somem
 INDEX = """[Icon Theme]
@@ -60,26 +64,43 @@ def svg(hoje):
 """
 
 
+def gravar(tema, tema_sistema, conteudo):
+    pasta = os.path.join(tema, "apps", "scalable")
+    os.makedirs(pasta, exist_ok=True)
+    try:
+        with open(os.path.join(tema_sistema, "index.theme")) as f:
+            index = f.read()
+    except OSError:
+        index = INDEX.replace("MacApps", os.path.basename(tema))
+    with open(os.path.join(tema, "index.theme"), "w") as f:
+        f.write(index)
+    destino = os.path.join(pasta, "org.gnome.Calendar.svg")
+    temp = destino + ".tmp"
+    with open(temp, "w") as f:
+        f.write(conteudo)
+    os.replace(temp, destino)
+    os.utime(tema)  # avisa o GNOME que o tema mudou
+
+
+def com_vidro(conteudo):
+    """O mesmo ícone com o acabamento de vidro do DMN (acabamento-vidro), se estiver instalado."""
+    prog = shutil.which("acabamento-vidro") or os.path.join(os.path.dirname(__file__), "acabamento-vidro")
+    try:
+        return subprocess.run([sys.executable, "-I", prog, "-"], input=conteudo, capture_output=True,
+                              text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return conteudo
+
+
 def main():
     hoje = datetime.date.today()
     if "--svg" in sys.argv:
         sys.stdout.write(svg(hoje))
         return
-    pasta = os.path.join(TEMA, "apps", "scalable")
-    os.makedirs(pasta, exist_ok=True)
-    try:
-        with open(os.path.join(TEMA_SISTEMA, "index.theme")) as f:
-            index = f.read()
-    except OSError:
-        index = INDEX
-    with open(os.path.join(TEMA, "index.theme"), "w") as f:
-        f.write(index)
-    destino = os.path.join(pasta, "org.gnome.Calendar.svg")
-    temp = destino + ".tmp"
-    with open(temp, "w") as f:
-        f.write(svg(hoje))
-    os.replace(temp, destino)
-    os.utime(TEMA)  # avisa o GNOME que o tema mudou
+    gravar(TEMA, TEMA_SISTEMA, svg(hoje))
+    # No DMN o Calendário também mostra a data de hoje, com o acabamento de vidro
+    if os.path.isdir(TEMA_SISTEMA_VIDRO):
+        gravar(TEMA_VIDRO, TEMA_SISTEMA_VIDRO, com_vidro(svg(hoje)))
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ fi
 echo "==> Copiando o app para o sistema"
 sudo install -m 755 bin/seletor-de-tema bin/apply-macos-look.sh bin/aparencia-aplicar-todos \
   bin/aparencia-usuario bin/aparencia-todos-usuarios \
-  bin/icone-calendario bin/enxugar-sistema bin/vicinae-leve /usr/local/bin/
+  bin/icone-calendario bin/acabamento-vidro bin/enxugar-sistema bin/vicinae-leve /usr/local/bin/
 # Os outros apps do setup (já instalados) também se atualizam: ficam de vidro no estilo Vidro
 for app in monitor-temp controle-zram projetos-git; do
   [ -e "/usr/local/bin/$app" ] && sudo install -m 755 "bin/$app" /usr/local/bin/

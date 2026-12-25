@@ -235,7 +235,7 @@ ok "modos de energia (Economia/Equilibrado/Desempenho) e GameMode ligando o Dese
 etapa "Instalando meus apps"
 APPS=(seletor-de-tema apply-macos-look.sh aparencia-aplicar-todos monitor-temp projetos-git
       gnome-app-grid-order crash-report gamemode-profile controle-zram zram-aplicar firewall
-      firewall-aplicar limpeza-sistema icone-calendario enxugar-sistema vicinae-leve
+      firewall-aplicar limpeza-sistema icone-calendario acabamento-vidro enxugar-sistema vicinae-leve
       aparencia-usuario aparencia-todos-usuarios upscale-4k)
 sudo install -m755 "${APPS[@]/#/$REPO_DIR/bin/}" /usr/local/bin/
 for d in local.seletor.tema local.luizfelipe.MonitorTemp local.luizfelipe.ProjetosGit \

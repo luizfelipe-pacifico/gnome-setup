@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Acabamento de vidro do DMN nos ícones de apps: um brilho branco que desce até a metade e uma
+borda clara fina por dentro, por cima do desenho original (Mac ou Fluent).
+
+O SVG original vai inteiro para dentro de um <svg> aninhado e é desenhado três vezes: normal,
+como máscara do brilho e como contorno. Nada de PNG: continua nítido em qualquer tamanho.
+  acabamento-vidro arquivo.svg...     aplica no lugar (pula links e quem já tem o acabamento)
+  acabamento-vidro - < in.svg         lê da entrada e imprime
+"""
+import os
+import re
+import sys
+
+MARCA = "dmn-acabamento"
+
+
+def dimensoes(raiz):
+    vb = re.search(r'viewBox\s*=\s*["\']([^"\']+)["\']', raiz)
+    if vb:
+        x, y, w, h = (float(v) for v in vb.group(1).replace(",", " ").split())
+        return x, y, w, h
+    num = lambda nome: float(re.search(rf'{nome}\s*=\s*["\']([\d.]+)', raiz).group(1))
+    return 0, 0, num("width"), num("height")
+
+
+def acabamento(svg):
+    if MARCA in svg:
+        return svg
+    svg = re.sub(r"<\?xml.*?\?>|<!DOCTYPE.*?>", "", svg, flags=re.S).strip()
+    abre = re.search(r"<svg\b[^>]*>", svg)
+    if not abre:
+        raise ValueError("não é SVG")
+    x, y, w, h = dimensoes(abre.group(0))
+    # O desenho original, aninhado com id próprio e do tamanho da caixa toda
+    raiz = re.sub(r'\s(id|width|height|x|y)\s*=\s*["\'][^"\']*["\']', "", abre.group(0))
+    raiz = raiz.replace("<svg", f'<svg id="{MARCA}-ic" x="{x}" y="{y}" width="{w}" height="{h}"', 1)
+    if "xmlns:xlink" not in raiz:
+        raiz = raiz.replace("<svg", '<svg xmlns:xlink="http://www.w3.org/1999/xlink"', 1)
+    interno = raiz + svg[abre.end():]
+    borda = max(w, h) / 128 * 1.1
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="{x} {y} {w} {h}" width="{w}" height="{h}">
+  <!-- {MARCA}: brilho e borda de vidro do DMN por cima do ícone original -->
+  <defs>
+    {interno}
+    <filter id="{MARCA}-branco" x="0" y="0" width="1" height="1">
+      <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/>
+    </filter>
+    <mask id="{MARCA}-forma" maskUnits="userSpaceOnUse" x="{x}" y="{y}" width="{w}" height="{h}">
+      <use xlink:href="#{MARCA}-ic" href="#{MARCA}-ic" filter="url(#{MARCA}-branco)"/>
+    </mask>
+    <linearGradient id="{MARCA}-brilho" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.34"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="{MARCA}-borda" x="0" y="0" width="1" height="1">
+      <feComponentTransfer in="SourceAlpha" result="a">
+        <feFuncA type="linear" slope="2.2" intercept="-0.9"/>
+      </feComponentTransfer>
+      <feMorphology in="a" operator="erode" radius="{borda:.2f}" result="dentro"/>
+      <feComposite in="a" in2="dentro" operator="out" result="linha"/>
+      <feFlood flood-color="#fff" flood-opacity="0.5"/>
+      <feComposite in2="linha" operator="in"/>
+    </filter>
+  </defs>
+  <use xlink:href="#{MARCA}-ic" href="#{MARCA}-ic"/>
+  <rect x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#{MARCA}-brilho)" mask="url(#{MARCA}-forma)"/>
+  <use xlink:href="#{MARCA}-ic" href="#{MARCA}-ic" filter="url(#{MARCA}-borda)"/>
+</svg>
+"""
+
+
+def main():
+    args = sys.argv[1:]
+    if args == ["-"]:
+        sys.stdout.write(acabamento(sys.stdin.read()))
+        return
+    falhas = 0
+    for caminho in args:
+        if os.path.islink(caminho) or not caminho.endswith(".svg"):
+            continue
+        try:
+            with open(caminho, encoding="utf-8") as f:
+                novo = acabamento(f.read())
+            temp = caminho + ".tmp"
+            with open(temp, "w", encoding="utf-8") as f:
+                f.write(novo)
+            os.replace(temp, caminho)
+        except (OSError, ValueError, AttributeError, UnicodeDecodeError) as e:
+            falhas += 1
+            print(f"acabamento-vidro: {caminho}: {e}", file=sys.stderr)
+    sys.exit(1 if falhas and falhas == len(args) else 0)
+
+
+if __name__ == "__main__":
+    main()

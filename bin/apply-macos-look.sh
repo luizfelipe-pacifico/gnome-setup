@@ -322,12 +322,12 @@ EOF
   sudo gtk-update-icon-cache -qf "$MAC-dark" || true
   rm -rf "$TMP"
 fi
-# Estilo Vidro: ícones de apps no jeito do Windows 11 (Fluent, de vinceliuice) num tema "VidroApps"
+# Estilo Vidro (DMN): tema "VidroApps" com os ícones Mac de acabamento de vidro e, onde não há Mac, os Fluent
 # (~6 MB, só os apps; símbolos e barra continuam os do GNOME). As pastas ficam em "modelo-pastas":
 # a extensão estilo-vidro pinta uma cópia delas na cor do papel de parede (tema VidroApps-cor no home).
 # Para mudar a escolha, edite abaixo e aumente VIDRO_VERSAO.
 VIDRO=/usr/local/share/icons/VidroApps
-VIDRO_VERSAO=2
+VIDRO_VERSAO=3
 if [ "$(cat "$VIDRO/.versao" 2>/dev/null)" != "$VIDRO_VERSAO" ]; then
   TMP=$(mktemp -d)
   curl -fsSL https://github.com/vinceliuice/Fluent-icon-theme/archive/refs/heads/master.tar.gz |
@@ -359,10 +359,72 @@ default-folder-recent folder-recent
 default-user-desktop user-desktop
 default-user-home user-home
 EOF
+  # Mistura do DMN: os ícones Mac (sólidos, nítidos) por cima dos Fluent, que ficam só para quem
+  # não tem Mac. Apaga antes de copiar: o arquivo pode ser um link do Fluent e o cp escreveria no destino
+  for f in "$MAC"/apps/scalable/*.svg; do
+    rm -f "$OUT/apps/scalable/$(basename "$f")"
+    cp -L "$f" "$OUT/apps/scalable/"
+  done
+  # Configurações e Relógios: desenhos nossos, simples (o quadrado é o próprio objeto)
+  for n in org.gnome.Settings gnome-control-center preferences-system; do
+    rm -f "$OUT/apps/scalable/$n.svg"
+    cat > "$OUT/apps/scalable/$n.svg" <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="placa" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a505c"/><stop offset="1" stop-color="#2a2e36"/>
+    </linearGradient>
+    <filter id="sombra" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#000" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  <!-- o quadrado é o painel de ajustes: três controles deslizantes -->
+  <rect x="8" y="8" width="112" height="112" rx="25" fill="url(#placa)" filter="url(#sombra)"/>
+  <g stroke-linecap="round" stroke-width="7">
+    <line x1="30" y1="40" x2="98" y2="40" stroke="#fff" stroke-opacity="0.22"/>
+    <line x1="30" y1="64" x2="98" y2="64" stroke="#fff" stroke-opacity="0.22"/>
+    <line x1="30" y1="88" x2="98" y2="88" stroke="#fff" stroke-opacity="0.22"/>
+    <line x1="30" y1="40" x2="74" y2="40" stroke="#fff"/>
+    <line x1="30" y1="64" x2="46" y2="64" stroke="#fff"/>
+    <line x1="30" y1="88" x2="86" y2="88" stroke="#fff"/>
+  </g>
+  <g fill="#fff" stroke="#2a2e36" stroke-width="3">
+    <circle cx="74" cy="40" r="9"/><circle cx="46" cy="64" r="9"/><circle cx="86" cy="88" r="9"/>
+  </g>
+</svg>
+SVG
+  done
+  for n in org.gnome.clocks gnome-clocks; do
+    rm -f "$OUT/apps/scalable/$n.svg"
+    cat > "$OUT/apps/scalable/$n.svg" <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3450"/><stop offset="1" stop-color="#151a2b"/>
+    </linearGradient>
+    <filter id="sombra" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#000" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  <!-- o quadrado é o próprio mostrador: marquinhas, dois ponteiros e o centro laranja -->
+  <rect x="8" y="8" width="112" height="112" rx="25" fill="url(#face)" filter="url(#sombra)"/>
+  <g stroke="#fff" stroke-opacity="0.85" stroke-linecap="round"><line x1="64.0" y1="24.0" x2="64.0" y2="16.0" stroke-width="4"/><line x1="86.0" y1="25.9" x2="88.0" y2="22.4" stroke-width="2.4"/><line x1="102.1" y1="42.0" x2="105.6" y2="40.0" stroke-width="2.4"/><line x1="104.0" y1="64.0" x2="112.0" y2="64.0" stroke-width="4"/><line x1="102.1" y1="86.0" x2="105.6" y2="88.0" stroke-width="2.4"/><line x1="86.0" y1="102.1" x2="88.0" y2="105.6" stroke-width="2.4"/><line x1="64.0" y1="104.0" x2="64.0" y2="112.0" stroke-width="4"/><line x1="42.0" y1="102.1" x2="40.0" y2="105.6" stroke-width="2.4"/><line x1="25.9" y1="86.0" x2="22.4" y2="88.0" stroke-width="2.4"/><line x1="24.0" y1="64.0" x2="16.0" y2="64.0" stroke-width="4"/><line x1="25.9" y1="42.0" x2="22.4" y2="40.0" stroke-width="2.4"/><line x1="42.0" y1="25.9" x2="40.0" y2="22.4" stroke-width="2.4"/></g>
+  <g stroke="#fff" stroke-linecap="round">
+    <line x1="64" y1="64" x2="64" y2="34" stroke-width="6"/>
+    <line x1="64" y1="64" x2="86" y2="76" stroke-width="6"/>
+  </g>
+  <line x1="56" y1="56" x2="84" y2="84" stroke="#ff8a1f" stroke-width="2.4" stroke-linecap="round" transform="rotate(-100 64 64)"/>
+  <circle cx="64" cy="64" r="5" fill="#ff8a1f"/>
+</svg>
+SVG
+  done
+  # Acabamento de vidro (brilho em cima, borda clara fina) em todos os ícones de apps
+  ACABAMENTO=$(command -v acabamento-vidro || echo "$(dirname "$0")/acabamento-vidro")
+  find "$OUT/apps/scalable" -maxdepth 1 -type f -name '*.svg' -print0 | xargs -0 python3 -I "$ACABAMENTO"
   cat > "$OUT/index.theme" <<'EOF'
 [Icon Theme]
 Name=VidroApps
-Comment=Ícones de apps no estilo do Windows 11 (Fluent); o resto vem do Adwaita
+Comment=Ícones do DMN: Mac com acabamento de vidro, Fluent onde não há Mac; o resto vem do Adwaita
 Inherits=Adwaita,hicolor
 Directories=apps/scalable,places/scalable
 

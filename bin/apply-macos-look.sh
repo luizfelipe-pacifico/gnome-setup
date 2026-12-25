@@ -363,7 +363,7 @@ EOF
   # não tem Mac. Apaga antes de copiar: o arquivo pode ser um link do Fluent e o cp escreveria no destino
   for f in "$MAC"/apps/scalable/*.svg; do
     rm -f "$OUT/apps/scalable/$(basename "$f")"
-    cp -L "$f" "$OUT/apps/scalable/"
+    install -m 644 "$f" "$OUT/apps/scalable/"
   done
   # Configurações e Relógios: desenhos nossos, simples (o quadrado é o próprio objeto)
   for n in org.gnome.Settings gnome-control-center preferences-system; do
